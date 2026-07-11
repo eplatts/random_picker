@@ -6,7 +6,7 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 
 ## Version 1 — MVP
 
-### ⬜ PBI-1: Project scaffold & app shell
+### ✅ PBI-1: Project scaffold & app shell
 **What:** Flutter project with strict lints, the folder structure from ARCHITECTURE.md, Material 3 light/dark theme from DESIGN.md, go_router with a placeholder Home screen, and Riverpod bootstrapped. (Drift is added in PBI-2, where it is first used — no unused dependencies.)
 **Why:** Every later PBI builds on this foundation; getting structure and quality gates right first is cheaper than retrofitting.
 **Acceptance criteria:**
