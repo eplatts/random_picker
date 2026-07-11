@@ -1,0 +1,90 @@
+# Product Backlog
+
+Work is delivered in small PBIs, each a focused commit with its tests. A PBI is **Done** when: code compiles with zero analyzer warnings, tests pass, acceptance criteria are met, and docs are updated if behavior changed.
+
+Status: ⬜ not started · 🔨 in progress · ✅ done
+
+## Version 1 — MVP
+
+### ⬜ PBI-1: Project scaffold & app shell
+**What:** Flutter project with strict lints, the folder structure from ARCHITECTURE.md, Material 3 light/dark theme from DESIGN.md, go_router with a placeholder Home screen, and core dependencies wired (Riverpod, Drift, go_router).
+**Why:** Every later PBI builds on this foundation; getting structure and quality gates right first is cheaper than retrofitting.
+**Acceptance criteria:**
+- App builds and runs on Android showing a themed empty Home screen
+- `flutter analyze` passes with zero issues under strict lints
+- Light and dark themes follow the system setting
+
+### ⬜ PBI-2: Domain model & data layer
+**What:** `Picker` and `PickerOption` entities, repository interface, Drift schema (v1) and repository implementation, unit tests against an in-memory database.
+**Why:** A tested persistence layer lets every UI PBI work against real storage from day one.
+**Acceptance criteria:**
+- CRUD for pickers and options via the repository
+- Deleting a picker cascades to its options
+- Unit tests cover create/read/update/delete and cascade behavior
+
+### ⬜ PBI-3: Home screen — view saved pickers
+**What:** Home screen listing all pickers (name + option count), reactive to database changes, with a friendly empty state.
+**Why:** First real user-facing feature; establishes the ViewModel pattern the remaining screens copy.
+**Acceptance criteria:**
+- Pickers appear in the list and update live when data changes
+- Empty state guides the user toward creating a picker
+- ViewModel covered by unit tests, screen by a widget test
+
+### ⬜ PBI-4: Create, rename & delete pickers
+**What:** FAB → bottom-sheet name input with validation (non-empty, trimmed, max length); rename and delete via list item actions; delete requires confirmation.
+**Why:** Completes picker lifecycle management from the Home screen.
+**Acceptance criteria:**
+- Invalid names blocked with inline error text
+- Delete asks for confirmation and removes the picker and its options
+- Validation logic unit-tested
+
+### ⬜ PBI-5: Picker detail — manage options
+**What:** Detail screen (`/picker/:id`) listing options, with add / edit / delete via bottom sheets and the same validation approach.
+**Why:** A picker is useless until it has options.
+**Acceptance criteria:**
+- Options can be added, edited, and deleted; changes persist
+- Empty state prompts adding options
+- ViewModel unit-tested
+
+### ⬜ PBI-6: Random selection
+**What:** Bottom-anchored Pick button on the detail screen; random selection displayed prominently; pick again without friction. Button disabled with guidance when fewer than 2 options exist.
+**Why:** The core purpose of the app.
+**Acceptance criteria:**
+- Pick selects uniformly at random among options
+- Result is clearly displayed and announced to screen readers
+- Selection logic unit-tested (uniformity via seeded Random)
+
+### ⬜ PBI-7: V1 polish & release readiness
+**What:** Accessibility audit against DESIGN.md checklist, error-handling review, app icon and name, README screenshots, final docs pass.
+**Why:** The difference between a demo and a portfolio piece.
+**Acceptance criteria:**
+- All DESIGN.md accessibility items verified
+- No unhandled repository errors reach the UI
+- README shows current screenshots
+
+## Version 2 — epics (broken into PBIs when V1 ships)
+
+- **Categories** — group pickers; filter Home by category
+- **Favorites** — pin favorite pickers to the top
+- **Duplicate picker** — copy an existing picker with its options
+- **Search** — find pickers and options by text
+- **Dark-mode toggle** — manual override of the system setting
+- **Selection animation** — options cycle and decelerate into the result; respects reduced motion
+- **Selection history** — per-picker log of past results (schema groundwork worth considering during PBI-2)
+
+## Version 3 — epics
+
+- **Weighted choices** — per-option weights biasing selection
+- **No-repeat mode** — exclude recent results until the pool resets
+- **Statistics** — per-picker distribution of past selections
+- **Import/export** — JSON share/backup of pickers
+- **Cloud backup & accounts (optional)** — sync via a backend; repository pattern keeps this additive
+
+## Future enhancement ideas (unscheduled)
+
+- Home-screen widget: pick without opening the app
+- "Pick from multiple lists at once" (e.g. exercise + rep count) — a natural extension of the data model
+- Shake-to-pick gesture
+- Group/spinner-wheel visual mode as an alternative selection UI
+- Shareable picker links (depends on cloud backend)
+- Tablet / large-screen layout (master-detail)
