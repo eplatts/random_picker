@@ -1,0 +1,30 @@
+import 'package:random_picker/features/pickers/domain/picker_details.dart';
+import 'package:random_picker/features/pickers/domain/picker_summary.dart';
+
+/// The single gateway to picker persistence.
+///
+/// Reads are exposed as streams so the UI updates reactively whenever the
+/// underlying data changes. Callers are expected to pass validated input;
+/// see the ViewModels for validation rules.
+abstract interface class PickerRepository {
+  /// All pickers with their option counts, ordered by creation time.
+  Stream<List<PickerSummary>> watchPickers();
+
+  /// A single picker with its options, or `null` if it does not exist.
+  Stream<PickerDetails?> watchPicker(int pickerId);
+
+  /// Creates a picker and returns its id.
+  Future<int> createPicker(String name);
+
+  Future<void> renamePicker(int pickerId, String newName);
+
+  /// Deletes the picker and all of its options.
+  Future<void> deletePicker(int pickerId);
+
+  /// Adds an option to a picker and returns the option id.
+  Future<int> addOption(int pickerId, String label);
+
+  Future<void> renameOption(int optionId, String newLabel);
+
+  Future<void> deleteOption(int optionId);
+}

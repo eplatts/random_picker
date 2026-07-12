@@ -14,7 +14,7 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 - `flutter analyze` passes with zero issues under strict lints
 - Light and dark themes follow the system setting
 
-### ⬜ PBI-2: Domain model & data layer
+### ✅ PBI-2: Domain model & data layer
 **What:** `Picker` and `PickerOption` entities, repository interface, Drift schema (v1) and repository implementation, unit tests against an in-memory database.
 **Why:** A tested persistence layer lets every UI PBI work against real storage from day one.
 **Acceptance criteria:**
