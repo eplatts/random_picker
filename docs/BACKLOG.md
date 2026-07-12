@@ -22,7 +22,7 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 - Deleting a picker cascades to its options
 - Unit tests cover create/read/update/delete and cascade behavior
 
-### ⬜ PBI-3: Home screen — view saved pickers
+### ✅ PBI-3: Home screen — view saved pickers
 **What:** Home screen listing all pickers (name + option count), reactive to database changes, with a friendly empty state.
 **Why:** First real user-facing feature; establishes the ViewModel pattern the remaining screens copy.
 **Acceptance criteria:**

@@ -1,20 +1,67 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:random_picker/features/pickers/domain/picker_summary.dart';
+import 'package:random_picker/features/pickers/presentation/view_models/home_view_model.dart';
 
 /// Landing screen listing the user's saved pickers.
-///
-/// Placeholder shell for now; the real list arrives with PBI-3.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pickers = ref.watch(pickerSummariesProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Random Picker'),
+      ),
+      body: pickers.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stackTrace) => const _ErrorState(),
+        data: (summaries) => summaries.isEmpty
+            ? const _EmptyState()
+            : _PickerList(summaries: summaries),
+      ),
+    );
+  }
+}
+
+class _PickerList extends StatelessWidget {
+  const _PickerList({required this.summaries});
+
+  final List<PickerSummary> summaries;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: summaries.length,
+      itemBuilder: (context, index) {
+        final summary = summaries[index];
+        return ListTile(
+          leading: CircleAvatar(
+            child: Text(summary.picker.name.characters.first.toUpperCase()),
+          ),
+          title: Text(summary.picker.name),
+          subtitle: Text(_optionCountLabel(summary.optionCount)),
+        );
+      },
+    );
+  }
+
+  String _optionCountLabel(int count) =>
+      count == 1 ? '1 option' : '$count options';
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Random Picker'),
-      ),
-      body: Center(
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -24,9 +71,38 @@ class HomeScreen extends StatelessWidget {
               color: colorScheme.primary,
             ),
             const SizedBox(height: 16),
+            Text('No pickers yet', style: textTheme.titleMedium),
+            const SizedBox(height: 8),
             Text(
-              'Your pickers will appear here',
-              style: textTheme.bodyLarge,
+              'Create a picker to let chance decide for you.',
+              style: textTheme.bodyMedium
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, size: 48, color: colorScheme.error),
+            const SizedBox(height: 16),
+            const Text(
+              'Something went wrong loading your pickers.',
+              textAlign: TextAlign.center,
             ),
           ],
         ),
