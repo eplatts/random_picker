@@ -50,6 +50,72 @@ void main() {
     expect(summary.picker.name, 'Dinner spots');
     expect(summary.optionCount, 1);
   });
+
+  group('HomeViewModel', () {
+    test('createPicker trims the name before saving', () async {
+      final subscription =
+          container.listen(pickerSummariesProvider, (_, _) {});
+      addTearDown(subscription.close);
+      await container.read(pickerSummariesProvider.future);
+
+      final viewModel = container.read(homeViewModelProvider);
+      await viewModel.createPicker('  Chores  ');
+
+      await _waitUntil(
+        () =>
+            container.read(pickerSummariesProvider).value?.isNotEmpty ??
+            false,
+      );
+      final summary = container.read(pickerSummariesProvider).value!.single;
+      expect(summary.picker.name, 'Chores');
+    });
+
+    test('renamePicker trims the new name before saving', () async {
+      final subscription =
+          container.listen(pickerSummariesProvider, (_, _) {});
+      addTearDown(subscription.close);
+      await container.read(pickerSummariesProvider.future);
+
+      final repository = container.read(pickerRepositoryProvider);
+      final id = await repository.createPicker('Old name');
+
+      final viewModel = container.read(homeViewModelProvider);
+      await viewModel.renamePicker(id, '  New name  ');
+
+      await _waitUntil(() {
+        final summaries = container.read(pickerSummariesProvider).value;
+        return summaries?.length == 1 &&
+            summaries!.single.picker.name == 'New name';
+      });
+    });
+
+    test('deletePicker removes the picker', () async {
+      final subscription =
+          container.listen(pickerSummariesProvider, (_, _) {});
+      addTearDown(subscription.close);
+      await container.read(pickerSummariesProvider.future);
+
+      final repository = container.read(pickerRepositoryProvider);
+      final id = await repository.createPicker('Temporary');
+      await _waitUntil(
+        () =>
+            container.read(pickerSummariesProvider).value?.isNotEmpty ??
+            false,
+      );
+
+      final viewModel = container.read(homeViewModelProvider);
+      await viewModel.deletePicker(id);
+
+      await _waitUntil(
+        () => container.read(pickerSummariesProvider).value?.isEmpty ?? false,
+      );
+    });
+
+    test('validateName rejects an empty name', () {
+      final viewModel = container.read(homeViewModelProvider);
+      expect(viewModel.validateName(''), isNotNull);
+    });
+  });
 }
 
 /// Polls until [condition] holds, failing the test after a short timeout.

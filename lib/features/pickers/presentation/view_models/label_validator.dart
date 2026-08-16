@@ -1,0 +1,17 @@
+/// Maximum length of a picker name or option label.
+const int kLabelMaxLength = 50;
+
+/// Validates a short text label, returning an error message or `null` if
+/// valid.
+///
+/// Shared by picker names and option labels — both follow the same rule.
+String? validateLabel(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) {
+    return 'Enter a name';
+  }
+  if (trimmed.length > kLabelMaxLength) {
+    return 'Must be $kLabelMaxLength characters or fewer';
+  }
+  return null;
+}

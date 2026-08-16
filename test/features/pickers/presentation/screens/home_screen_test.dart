@@ -77,4 +77,100 @@ void main() {
     expect(find.text('Chores'), findsOneWidget);
     expect(find.text('No pickers yet'), findsNothing);
   });
+
+  group('create', () {
+    testWidgets('shows a validation error for an empty name',
+        (tester) async {
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.byTooltip('New picker'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await tester.pump();
+
+      expect(find.text('Enter a name'), findsOneWidget);
+    });
+
+    testWidgets('adds a picker that appears in the list', (tester) async {
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.byTooltip('New picker'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField), 'Board games');
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Board games'), findsOneWidget);
+    });
+  });
+
+  group('rename', () {
+    testWidgets('updates the name shown in the list', (tester) async {
+      await tester.runAsync(() => repository.createPicker('Old name'));
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rename'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.widgetWithText(TextFormField, 'Old name'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byType(TextFormField), 'New name');
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('New name'), findsOneWidget);
+      expect(find.text('Old name'), findsNothing);
+    });
+  });
+
+  group('delete', () {
+    testWidgets('removes the picker after confirmation', (tester) async {
+      await tester.runAsync(() => repository.createPicker('Temporary'));
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete picker?'), findsOneWidget);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Temporary'), findsNothing);
+      expect(find.text('No pickers yet'), findsOneWidget);
+    });
+
+    testWidgets('keeps the picker when cancelled', (tester) async {
+      await tester.runAsync(() => repository.createPicker('Temporary'));
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Temporary'), findsOneWidget);
+    });
+  });
 }

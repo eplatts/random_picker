@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:random_picker/features/pickers/domain/picker_summary.dart';
 import 'package:random_picker/features/pickers/presentation/view_models/home_view_model.dart';
+import 'package:random_picker/features/pickers/presentation/widgets/delete_picker_dialog.dart';
+import 'package:random_picker/features/pickers/presentation/widgets/picker_name_sheet.dart';
 
 /// Landing screen listing the user's saved pickers.
 class HomeScreen extends ConsumerWidget {
@@ -21,17 +25,22 @@ class HomeScreen extends ConsumerWidget {
             ? const _EmptyState()
             : _PickerList(summaries: summaries),
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => unawaited(showPickerNameSheet(context, ref)),
+        tooltip: 'New picker',
+        child: const Icon(Icons.add),
+      ),
     );
   }
 }
 
-class _PickerList extends StatelessWidget {
+class _PickerList extends ConsumerWidget {
   const _PickerList({required this.summaries});
 
   final List<PickerSummary> summaries;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: summaries.length,
@@ -43,14 +52,58 @@ class _PickerList extends StatelessWidget {
           ),
           title: Text(summary.picker.name),
           subtitle: Text(_optionCountLabel(summary.optionCount)),
+          trailing: PopupMenuButton<_PickerAction>(
+            onSelected: (action) =>
+                _handleAction(context, ref, summary, action),
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: _PickerAction.rename,
+                child: Text('Rename'),
+              ),
+              PopupMenuItem(
+                value: _PickerAction.delete,
+                child: Text('Delete'),
+              ),
+            ],
+          ),
         );
       },
     );
   }
 
+  void _handleAction(
+    BuildContext context,
+    WidgetRef ref,
+    PickerSummary summary,
+    _PickerAction action,
+  ) {
+    switch (action) {
+      case _PickerAction.rename:
+        unawaited(
+          showPickerNameSheet(
+            context,
+            ref,
+            pickerId: summary.picker.id,
+            initialName: summary.picker.name,
+          ),
+        );
+      case _PickerAction.delete:
+        unawaited(
+          confirmDeletePicker(
+            context,
+            ref,
+            pickerId: summary.picker.id,
+            pickerName: summary.picker.name,
+          ),
+        );
+    }
+  }
+
   String _optionCountLabel(int count) =>
       count == 1 ? '1 option' : '$count options';
 }
+
+enum _PickerAction { rename, delete }
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();

@@ -30,7 +30,7 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 - Empty state guides the user toward creating a picker
 - ViewModel covered by unit tests, screen by a widget test
 
-### ⬜ PBI-4: Create, rename & delete pickers
+### ✅ PBI-4: Create, rename & delete pickers
 **What:** FAB → bottom-sheet name input with validation (non-empty, trimmed, max length); rename and delete via list item actions; delete requires confirmation.
 **Why:** Completes picker lifecycle management from the Home screen.
 **Acceptance criteria:**
