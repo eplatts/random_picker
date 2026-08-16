@@ -10,10 +10,9 @@ Built with **Flutter** and **Material 3**.
 
 - Create named pickers, each with a list of options
 - Add, edit, and delete options
-- Tap **Pick** to randomly select an option
 - Everything is saved locally on-device — no account, no network required
 
-Planned: categories, favorites, search, selection history, weighted choices, no-repeat mode, statistics, import/export, and optional cloud backup. See the [backlog](docs/BACKLOG.md).
+Planned: random selection, categories, favorites, search, selection history, weighted choices, no-repeat mode, statistics, import/export, and optional cloud backup. See the [backlog](docs/BACKLOG.md).
 
 ## Documentation
 
@@ -45,4 +44,6 @@ Requires the [Flutter SDK](https://docs.flutter.dev/get-started/install) and an 
 
 ## Development process
 
-Work is broken into small Product Backlog Items (PBIs), each delivered as a focused commit. See [docs/BACKLOG.md](docs/BACKLOG.md).
+Work is broken into small Product Backlog Items (PBIs), each delivered as a focused, tested commit — see [docs/BACKLOG.md](docs/BACKLOG.md). Architecture and design decisions are documented upfront in [ARCHITECTURE.md](docs/ARCHITECTURE.md) and [DESIGN.md](docs/DESIGN.md) rather than worked out ad hoc.
+
+This project is built in collaboration with [Claude Code](https://claude.com/claude-code): each PBI is implemented against its written acceptance criteria, then gated on a clean `flutter analyze` and a passing test suite before being committed.
