@@ -38,7 +38,7 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 - Delete asks for confirmation and removes the picker and its options
 - Validation logic unit-tested
 
-### ⬜ PBI-5: Picker detail — manage options
+### ✅ PBI-5: Picker detail — manage options
 **What:** Detail screen (`/picker/:id`) listing options, with add / edit / delete via bottom sheets and the same validation approach.
 **Why:** A picker is useless until it has options.
 **Acceptance criteria:**
