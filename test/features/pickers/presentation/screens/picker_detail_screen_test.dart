@@ -1,22 +1,47 @@
+import 'dart:math';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:random_picker/core/database/app_database.dart';
 import 'package:random_picker/features/pickers/data/drift_picker_repository.dart';
 import 'package:random_picker/features/pickers/domain/picker_repository.dart';
 import 'package:random_picker/features/pickers/presentation/screens/picker_detail_screen.dart';
+import 'package:random_picker/features/pickers/presentation/view_models/pick_result_view_model.dart';
+
+/// Always picks the option at [index], so results are predictable.
+class _FixedRandom implements Random {
+  _FixedRandom(this.index);
+
+  int index;
+
+  @override
+  int nextInt(int max) => index;
+
+  @override
+  bool nextBool() => throw UnimplementedError();
+
+  @override
+  double nextDouble() => throw UnimplementedError();
+}
 
 void main() {
   late AppDatabase db;
   late ProviderContainer container;
   late PickerRepository repository;
   late int pickerId;
+  late _FixedRandom random;
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
+    random = _FixedRandom(0);
     container = ProviderContainer(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        randomProvider.overrideWithValue(random),
+      ],
     );
     repository = container.read(pickerRepositoryProvider);
     pickerId = await repository.createPicker('Dinner spots');
@@ -40,8 +65,9 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('shows the empty state when there are no options',
-      (tester) async {
+  testWidgets('shows the empty state when there are no options', (
+    tester,
+  ) async {
     await pumpDetailScreen(tester);
 
     expect(find.text('No options yet'), findsOneWidget);
@@ -100,8 +126,9 @@ void main() {
   });
 
   group('delete', () {
-    testWidgets('removes the option immediately and shows an undo snackbar',
-        (tester) async {
+    testWidgets('removes the option immediately and shows an undo snackbar', (
+      tester,
+    ) async {
       await tester.runAsync(() => repository.addOption(pickerId, 'Sushi'));
       await pumpDetailScreen(tester);
 
@@ -142,6 +169,153 @@ void main() {
       expect(find.text('No options yet'), findsNothing);
 
       // Flush the snackbar's pending auto-dismiss timer before teardown.
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+  });
+
+  group('pick', () {
+    Future<void> seedOptions(WidgetTester tester, List<String> labels) =>
+        tester.runAsync(() async {
+          for (final label in labels) {
+            await repository.addOption(pickerId, label);
+          }
+        });
+
+    Future<void> tapPick(WidgetTester tester, String label) async {
+      await tester.tap(find.widgetWithText(FilledButton, label));
+      await tester.pump();
+    }
+
+    testWidgets('is disabled with guidance when there are no options', (
+      tester,
+    ) async {
+      await pumpDetailScreen(tester);
+
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Pick'),
+      );
+      expect(button.onPressed, isNull);
+      expect(find.text('Add at least 2 options to pick.'), findsOneWidget);
+    });
+
+    testWidgets('is disabled with guidance when there is one option', (
+      tester,
+    ) async {
+      await seedOptions(tester, ['Sushi']);
+      await pumpDetailScreen(tester);
+
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Pick'),
+      );
+      expect(button.onPressed, isNull);
+      expect(find.text('Add at least 2 options to pick.'), findsOneWidget);
+    });
+
+    testWidgets('is enabled with two options and shows no guidance', (
+      tester,
+    ) async {
+      await seedOptions(tester, ['Sushi', 'Tacos']);
+      await pumpDetailScreen(tester);
+
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Pick'),
+      );
+      expect(button.onPressed, isNotNull);
+      expect(find.text('Add at least 2 options to pick.'), findsNothing);
+      expect(find.text('Result'), findsNothing);
+    });
+
+    testWidgets('shows the picked option prominently', (tester) async {
+      await seedOptions(tester, ['Sushi', 'Tacos']);
+      await pumpDetailScreen(tester);
+      random.index = 1;
+
+      await tapPick(tester, 'Pick');
+
+      expect(find.text('Result'), findsOneWidget);
+      // Once in the result card, once in the options list.
+      expect(find.text('Tacos'), findsNWidgets(2));
+      expect(find.text('Sushi'), findsOneWidget);
+    });
+
+    testWidgets('can pick again, replacing the result', (tester) async {
+      await seedOptions(tester, ['Sushi', 'Tacos']);
+      await pumpDetailScreen(tester);
+
+      random.index = 0;
+      await tapPick(tester, 'Pick');
+      expect(find.text('Sushi'), findsNWidgets(2));
+
+      random.index = 1;
+      await tapPick(tester, 'Pick again');
+      expect(find.text('Tacos'), findsNWidgets(2));
+      expect(find.text('Sushi'), findsOneWidget);
+    });
+
+    testWidgets('exposes the result to screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      await seedOptions(tester, ['Sushi', 'Tacos']);
+      await pumpDetailScreen(tester);
+      random.index = 1;
+
+      await tapPick(tester, 'Pick');
+
+      expect(find.bySemanticsLabel('Result: Tacos'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('announces the result, even when it repeats', (tester) async {
+      final announcements = <Object?>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
+            message,
+          ) async {
+            announcements.add(message);
+            return null;
+          });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<Object?>(
+              SystemChannels.accessibility,
+              null,
+            ),
+      );
+      await seedOptions(tester, ['Sushi', 'Tacos']);
+      await pumpDetailScreen(tester);
+      random.index = 1;
+
+      await tapPick(tester, 'Pick');
+      await tapPick(tester, 'Pick again');
+
+      final texts = announcements.map((m) => m.toString()).toList();
+      expect(texts.where((t) => t.contains('Result: Tacos')), hasLength(2));
+    });
+
+    testWidgets('clears the result when the picked option is deleted', (
+      tester,
+    ) async {
+      await seedOptions(tester, ['Sushi', 'Tacos']);
+      await pumpDetailScreen(tester);
+      random.index = 0;
+      await tapPick(tester, 'Pick');
+      expect(find.text('Result'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Delete'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump();
+
+      expect(find.text('Result'), findsNothing);
+      // Disabled again: only one option is left.
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Pick again'),
+      );
+      expect(button.onPressed, isNull);
+
+      // Flush the delete snackbar's auto-dismiss timer before teardown.
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
   });
