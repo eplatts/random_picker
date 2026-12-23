@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:random_picker/core/utils/guarded_action.dart';
 import 'package:random_picker/features/pickers/presentation/view_models/home_view_model.dart';
 
 /// Shows a confirmation dialog, deleting [pickerId] if the user confirms.
@@ -12,6 +13,7 @@ Future<void> confirmDeletePicker(
   required int pickerId,
   required String pickerName,
 }) async {
+  final messenger = ScaffoldMessenger.of(context);
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -33,6 +35,10 @@ Future<void> confirmDeletePicker(
     ),
   );
   if (confirmed ?? false) {
-    await ref.read(homeViewModelProvider).deletePicker(pickerId);
+    await runGuarded(
+      messenger,
+      () => ref.read(homeViewModelProvider).deletePicker(pickerId),
+      failureMessage: 'Could not delete the picker. Please try again.',
+    );
   }
 }

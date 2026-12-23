@@ -66,3 +66,16 @@ Home (picker list)
 - Full support for user font scaling (no hard-coded text sizes)
 - Screen-reader announcement of the pick result
 - Never color as the only signal (e.g. error states also show text/icons)
+
+### V1 audit
+
+Verified for V1 (PBI-7) by automated guideline checks in `test/features/pickers/presentation/accessibility_test.dart` (both themes) plus review of the code:
+
+| Item | Result |
+|---|---|
+| Contrast ≥ 4.5:1 | `textContrastGuideline` passes on Home and Detail in light and dark; the amber accent is paired with a dark `onTertiary` (≈9:1) |
+| Touch targets ≥ 48×48 dp | `androidTapTargetGuideline` passes; the Pick button has a 56 dp minimum height |
+| Semantic labels on icon-only buttons | FABs and per-row overflow menus carry tooltips (`labeledTapTargetGuideline` passes); the decorative avatar initial is excluded from semantics |
+| User font scaling | No hard-coded text sizes; Home and Detail render without overflow at 2× text scale |
+| Pick result announced | The result card is a labelled semantics container and the pick is announced explicitly, so a repeated result is still spoken |
+| Color never the only signal | Error states pair an icon with text; validation and save errors are inline text |

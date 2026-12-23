@@ -46,7 +46,7 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 - Empty state prompts adding options
 - ViewModel unit-tested
 
-### ⬜ PBI-6: Random selection
+### ✅ PBI-6: Random selection
 **What:** Bottom-anchored Pick button on the detail screen; random selection displayed prominently; pick again without friction. Button disabled with guidance when fewer than 2 options exist.
 **Why:** The core purpose of the app.
 **Acceptance criteria:**
@@ -54,7 +54,7 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 - Result is clearly displayed and announced to screen readers
 - Selection logic unit-tested (uniformity via seeded Random)
 
-### ⬜ PBI-7: V1 polish & release readiness
+### ✅ PBI-7: V1 polish & release readiness
 **What:** Accessibility audit against DESIGN.md checklist, error-handling review, app icon and name, README screenshots, final docs pass.
 **Why:** The difference between a demo and a portfolio piece.
 **Acceptance criteria:**

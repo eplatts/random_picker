@@ -4,15 +4,21 @@ A cross-platform mobile app for creating customizable random pickers — restaur
 
 Built with **Flutter** and **Material 3**.
 
-> **Status:** In development. See the [product backlog](docs/BACKLOG.md) for progress.
+> **Status:** Version 1 complete. See the [product backlog](docs/BACKLOG.md) for what is planned next.
+
+<p>
+  <img src="docs/screenshots/home.png" alt="Home screen listing two pickers with their option counts" width="260">
+  <img src="docs/screenshots/picker-detail.png" alt="Picker detail screen showing the randomly picked result 'Tacos' above the option list" width="260">
+</p>
 
 ## What it does
 
 - Create named pickers, each with a list of options
 - Add, edit, and delete options
+- Pick one option at random, and pick again with a single tap
 - Everything is saved locally on-device — no account, no network required
 
-Planned: random selection, categories, favorites, search, selection history, weighted choices, no-repeat mode, statistics, import/export, and optional cloud backup. See the [backlog](docs/BACKLOG.md).
+Planned: categories, favorites, search, selection history, weighted choices, no-repeat mode, statistics, import/export, and optional cloud backup. See the [backlog](docs/BACKLOG.md).
 
 ## Documentation
 
@@ -46,4 +52,4 @@ Requires the [Flutter SDK](https://docs.flutter.dev/get-started/install) and an 
 
 Work is broken into small Product Backlog Items (PBIs), each delivered as a focused, tested commit — see [docs/BACKLOG.md](docs/BACKLOG.md). Architecture and design decisions are documented upfront in [ARCHITECTURE.md](docs/ARCHITECTURE.md) and [DESIGN.md](docs/DESIGN.md) rather than worked out ad hoc.
 
-This project is built in collaboration with [Claude Code](https://claude.com/claude-code): each PBI is implemented against its written acceptance criteria, then gated on a clean `flutter analyze` and a passing test suite before being committed.
+This project is built in collaboration with [Claude Code](https://claude.com/claude-code): each PBI is implemented against its written acceptance criteria, then gated on a clean `flutter analyze`, a passing test suite, and an automated code review before being committed. The gate runs as a Claude Code `Stop` hook (see `.claude/hooks/`).

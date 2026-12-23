@@ -49,8 +49,11 @@ class _PickerList extends ConsumerWidget {
       itemBuilder: (context, index) {
         final summary = summaries[index];
         return ListTile(
-          leading: CircleAvatar(
-            child: Text(summary.picker.name.characters.first.toUpperCase()),
+          // Decorative initial; the title already carries the name.
+          leading: ExcludeSemantics(
+            child: CircleAvatar(
+              child: Text(summary.picker.name.characters.first.toUpperCase()),
+            ),
           ),
           title: Text(summary.picker.name),
           subtitle: Text(_optionCountLabel(summary.optionCount)),
@@ -58,6 +61,7 @@ class _PickerList extends ConsumerWidget {
             AppRoutes.pickerDetailPath(summary.picker.id),
           ),
           trailing: PopupMenuButton<_PickerAction>(
+            tooltip: 'Actions for ${summary.picker.name}',
             onSelected: (action) =>
                 _handleAction(context, ref, summary, action),
             itemBuilder: (context) => const [

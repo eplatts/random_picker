@@ -51,6 +51,8 @@ class _NameInputSheetState extends State<_NameInputSheet> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.initialValue,
   );
+  bool _submitting = false;
+  String? _submitError;
 
   @override
   void dispose() {
@@ -59,10 +61,25 @@ class _NameInputSheetState extends State<_NameInputSheet> {
   }
 
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
+    if (_submitting || !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    await widget.onSubmit(_controller.text);
+    setState(() {
+      _submitting = true;
+      _submitError = null;
+    });
+    try {
+      await widget.onSubmit(_controller.text);
+    } on Object {
+      // Keep the sheet open so the user's input isn't lost.
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _submitError = 'Could not save. Please try again.';
+        });
+      }
+      return;
+    }
     if (mounted) {
       Navigator.of(context).pop();
     }
@@ -89,16 +106,22 @@ class _NameInputSheetState extends State<_NameInputSheet> {
               controller: _controller,
               autofocus: true,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Name',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
+                errorText: _submitError,
               ),
+              onChanged: (_) {
+                if (_submitError != null) {
+                  setState(() => _submitError = null);
+                }
+              },
               validator: (value) => widget.validator(value ?? ''),
               onFieldSubmitted: (_) => unawaited(_submit()),
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: () => unawaited(_submit()),
+              onPressed: _submitting ? null : () => unawaited(_submit()),
               child: Text(widget.submitLabel),
             ),
           ],
