@@ -82,6 +82,7 @@ New features (e.g. `features/history/`, `features/settings/`) follow the same th
 | `flutter_riverpod` | State + DI | Compile-safe, testable via provider overrides, no service-locator magic |
 | `drift` | Persistence | Type-safe SQL over SQLite; real migrations; supports the V3 query workload (stats, history, weights) |
 | `go_router` | Navigation | Declarative, deep-link ready, the Flutter-team-endorsed router |
+| `shared_preferences` | User settings | Simple key-value store for small preferences (theme mode) without touching the Drift schema |
 | `flutter_lints` (strict) | Code quality | Enforced analyzer rules keep the codebase honest |
 
 ## Testing strategy

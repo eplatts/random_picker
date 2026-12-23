@@ -62,15 +62,33 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 - No unhandled repository errors reach the UI
 - README shows current screenshots
 
-## Version 2 — epics (broken into PBIs when V1 ships)
+## Version 2
 
-- **Categories** — group pickers; filter Home by category
-- **Favorites** — pin favorite pickers to the top
-- **Duplicate picker** — copy an existing picker with its options
-- **Search** — find pickers and options by text
-- **Dark-mode toggle** — manual override of the system setting
-- **Selection animation** — options cycle and decelerate into the result; respects reduced motion
-- **Selection history** — per-picker log of past results (schema groundwork worth considering during PBI-2)
+### 🔨 PBI-8: Dark-mode toggle
+**What:** Choice of System / Light / Dark for the app theme, persisted across launches.
+**Why:** Lets users override the system setting.
+**Acceptance criteria:**
+- Choice applies immediately and survives restart
+- Defaults to System; both themes still pass the contrast guidelines
+- ViewModel unit-tested, control covered by a widget test
+
+### ⬜ PBI-9: Duplicate picker
+**What:** "Duplicate" action copies a picker and its options atomically.
+
+### ⬜ PBI-10: Search
+**What:** Find pickers (Home) and options (detail) by text.
+
+### ⬜ PBI-11: Favorites *(high risk)*
+**What:** Pin pickers to the top of Home. Schema v2 + migration.
+
+### ⬜ PBI-12: Categories *(high risk)*
+**What:** Group pickers into categories and filter Home. New table + migration.
+
+### ⬜ PBI-13: Selection history *(high risk)*
+**What:** Per-picker log of past results, with a cap or clear option. New table + migration.
+
+### ⬜ PBI-14: Selection animation
+**What:** Options cycle and decelerate into the result; respects reduced motion.
 
 ## Version 3 — epics
 

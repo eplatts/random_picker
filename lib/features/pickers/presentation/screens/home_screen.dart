@@ -8,6 +8,7 @@ import 'package:random_picker/features/pickers/domain/picker_summary.dart';
 import 'package:random_picker/features/pickers/presentation/view_models/home_view_model.dart';
 import 'package:random_picker/features/pickers/presentation/widgets/delete_picker_dialog.dart';
 import 'package:random_picker/features/pickers/presentation/widgets/picker_name_sheet.dart';
+import 'package:random_picker/features/settings/presentation/widgets/theme_mode_button.dart';
 
 /// Landing screen listing the user's saved pickers.
 class HomeScreen extends ConsumerWidget {
@@ -19,6 +20,7 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Random Picker'),
+        actions: const [ThemeModeButton()],
       ),
       body: pickers.when(
         loading: () => const Center(child: CircularProgressIndicator()),
