@@ -46,8 +46,23 @@ class $PickersTable extends Pickers with TableInfo<$PickersTable, PickerRow> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _isFavoriteMeta = const VerificationMeta(
+    'isFavorite',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  late final GeneratedColumn<bool> isFavorite = GeneratedColumn<bool>(
+    'is_favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt, isFavorite];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -77,6 +92,12 @@ class $PickersTable extends Pickers with TableInfo<$PickersTable, PickerRow> {
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('is_favorite')) {
+      context.handle(
+        _isFavoriteMeta,
+        isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
+      );
+    }
     return context;
   }
 
@@ -98,6 +119,10 @@ class $PickersTable extends Pickers with TableInfo<$PickersTable, PickerRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      isFavorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_favorite'],
+      )!,
     );
   }
 
@@ -111,10 +136,12 @@ class PickerRow extends DataClass implements Insertable<PickerRow> {
   final int id;
   final String name;
   final DateTime createdAt;
+  final bool isFavorite;
   const PickerRow({
     required this.id,
     required this.name,
     required this.createdAt,
+    required this.isFavorite,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -122,6 +149,7 @@ class PickerRow extends DataClass implements Insertable<PickerRow> {
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['is_favorite'] = Variable<bool>(isFavorite);
     return map;
   }
 
@@ -130,6 +158,7 @@ class PickerRow extends DataClass implements Insertable<PickerRow> {
       id: Value(id),
       name: Value(name),
       createdAt: Value(createdAt),
+      isFavorite: Value(isFavorite),
     );
   }
 
@@ -142,6 +171,7 @@ class PickerRow extends DataClass implements Insertable<PickerRow> {
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      isFavorite: serializer.fromJson<bool>(json['isFavorite']),
     );
   }
   @override
@@ -151,19 +181,29 @@ class PickerRow extends DataClass implements Insertable<PickerRow> {
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'isFavorite': serializer.toJson<bool>(isFavorite),
     };
   }
 
-  PickerRow copyWith({int? id, String? name, DateTime? createdAt}) => PickerRow(
+  PickerRow copyWith({
+    int? id,
+    String? name,
+    DateTime? createdAt,
+    bool? isFavorite,
+  }) => PickerRow(
     id: id ?? this.id,
     name: name ?? this.name,
     createdAt: createdAt ?? this.createdAt,
+    isFavorite: isFavorite ?? this.isFavorite,
   );
   PickerRow copyWithCompanion(PickersCompanion data) {
     return PickerRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      isFavorite: data.isFavorite.present
+          ? data.isFavorite.value
+          : this.isFavorite,
     );
   }
 
@@ -172,45 +212,52 @@ class PickerRow extends DataClass implements Insertable<PickerRow> {
     return (StringBuffer('PickerRow(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('isFavorite: $isFavorite')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, createdAt);
+  int get hashCode => Object.hash(id, name, createdAt, isFavorite);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PickerRow &&
           other.id == this.id &&
           other.name == this.name &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.isFavorite == this.isFavorite);
 }
 
 class PickersCompanion extends UpdateCompanion<PickerRow> {
   final Value<int> id;
   final Value<String> name;
   final Value<DateTime> createdAt;
+  final Value<bool> isFavorite;
   const PickersCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.isFavorite = const Value.absent(),
   });
   PickersCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     this.createdAt = const Value.absent(),
+    this.isFavorite = const Value.absent(),
   }) : name = Value(name);
   static Insertable<PickerRow> custom({
     Expression<int>? id,
     Expression<String>? name,
     Expression<DateTime>? createdAt,
+    Expression<bool>? isFavorite,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (createdAt != null) 'created_at': createdAt,
+      if (isFavorite != null) 'is_favorite': isFavorite,
     });
   }
 
@@ -218,11 +265,13 @@ class PickersCompanion extends UpdateCompanion<PickerRow> {
     Value<int>? id,
     Value<String>? name,
     Value<DateTime>? createdAt,
+    Value<bool>? isFavorite,
   }) {
     return PickersCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       createdAt: createdAt ?? this.createdAt,
+      isFavorite: isFavorite ?? this.isFavorite,
     );
   }
 
@@ -238,6 +287,9 @@ class PickersCompanion extends UpdateCompanion<PickerRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (isFavorite.present) {
+      map['is_favorite'] = Variable<bool>(isFavorite.value);
+    }
     return map;
   }
 
@@ -246,7 +298,8 @@ class PickersCompanion extends UpdateCompanion<PickerRow> {
     return (StringBuffer('PickersCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('isFavorite: $isFavorite')
           ..write(')'))
         .toString();
   }
@@ -535,12 +588,14 @@ typedef $$PickersTableCreateCompanionBuilder =
       Value<int> id,
       required String name,
       Value<DateTime> createdAt,
+      Value<bool> isFavorite,
     });
 typedef $$PickersTableUpdateCompanionBuilder =
     PickersCompanion Function({
       Value<int> id,
       Value<String> name,
       Value<DateTime> createdAt,
+      Value<bool> isFavorite,
     });
 
 final class $$PickersTableReferences
@@ -587,6 +642,11 @@ class $$PickersTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -639,6 +699,11 @@ class $$PickersTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PickersTableAnnotationComposer
@@ -658,6 +723,11 @@ class $$PickersTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => column,
+  );
 
   Expression<T> pickerOptionsRefs<T extends Object>(
     Expression<T> Function($$PickerOptionsTableAnnotationComposer a) f,
@@ -716,16 +786,24 @@ class $$PickersTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
-              }) => PickersCompanion(id: id, name: name, createdAt: createdAt),
+                Value<bool> isFavorite = const Value.absent(),
+              }) => PickersCompanion(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                isFavorite: isFavorite,
+              ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required String name,
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
               }) => PickersCompanion.insert(
                 id: id,
                 name: name,
                 createdAt: createdAt,
+                isFavorite: isFavorite,
               ),
           withReferenceMapper: (p0) => p0
               .map(

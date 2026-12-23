@@ -9,6 +9,7 @@ class Pickers extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().withLength(min: 1, max: 50)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
 }
 
 @DataClassName('PickerOptionRow')
@@ -27,10 +28,16 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.open() : super(driftDatabase(name: 'random_picker'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (migrator, from, to) async {
+          // v2 (PBI-11): favorites. Existing pickers become not-favorite.
+          if (from < 2) {
+            await migrator.addColumn(pickers, pickers.isFavorite);
+          }
+        },
         beforeOpen: (details) async {
           // SQLite ships with foreign keys disabled; cascade delete
           // from pickers to options depends on them.

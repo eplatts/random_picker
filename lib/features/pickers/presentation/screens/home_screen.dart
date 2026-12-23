@@ -106,22 +106,37 @@ class _PickerList extends ConsumerWidget {
               context.push<void>(AppRoutes.pickerDetailPath(summary.picker.id)),
             );
           },
-          trailing: PopupMenuButton<_PickerAction>(
-            tooltip: 'Actions for ${summary.picker.name}',
-            onSelected: (action) =>
-                _handleAction(context, ref, summary, action),
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: _PickerAction.rename,
-                child: Text('Rename'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: Icon(
+                  summary.picker.isFavorite ? Icons.star : Icons.star_border,
+                ),
+                tooltip: summary.picker.isFavorite
+                    ? 'Remove ${summary.picker.name} from favorites'
+                    : 'Add ${summary.picker.name} to favorites',
+                onPressed: () =>
+                    unawaited(_toggleFavorite(context, ref, summary)),
               ),
-              PopupMenuItem(
-                value: _PickerAction.duplicate,
-                child: Text('Duplicate'),
-              ),
-              PopupMenuItem(
-                value: _PickerAction.delete,
-                child: Text('Delete'),
+              PopupMenuButton<_PickerAction>(
+                tooltip: 'Actions for ${summary.picker.name}',
+                onSelected: (action) =>
+                    _handleAction(context, ref, summary, action),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: _PickerAction.rename,
+                    child: Text('Rename'),
+                  ),
+                  PopupMenuItem(
+                    value: _PickerAction.duplicate,
+                    child: Text('Duplicate'),
+                  ),
+                  PopupMenuItem(
+                    value: _PickerAction.delete,
+                    child: Text('Delete'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -158,6 +173,23 @@ class _PickerList extends ConsumerWidget {
           ),
         );
     }
+  }
+
+  Future<void> _toggleFavorite(
+    BuildContext context,
+    WidgetRef ref,
+    PickerSummary summary,
+  ) async {
+    await runGuarded(
+      ScaffoldMessenger.of(context),
+      () => ref
+          .read(homeViewModelProvider)
+          .setFavorite(
+            summary.picker.id,
+            isFavorite: !summary.picker.isFavorite,
+          ),
+      failureMessage: 'Could not update favorites. Please try again.',
+    );
   }
 
   Future<void> _duplicate(
@@ -197,18 +229,15 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.casino_outlined,
-              size: 64,
-              color: colorScheme.primary,
-            ),
+            Icon(Icons.casino_outlined, size: 64, color: colorScheme.primary),
             const SizedBox(height: 16),
             Text('No pickers yet', style: textTheme.titleMedium),
             const SizedBox(height: 8),
             Text(
               'Create a picker to let chance decide for you.',
-              style: textTheme.bodyMedium
-                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+              style: textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
               textAlign: TextAlign.center,
             ),
           ],

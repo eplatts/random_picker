@@ -35,9 +35,7 @@ void main() {
       await repository.addOption(movies, 'Alien');
 
       final summaries = await repository.watchPickers().first;
-      final byName = {
-        for (final s in summaries) s.picker.name: s.optionCount,
-      };
+      final byName = {for (final s in summaries) s.picker.name: s.optionCount};
       expect(byName, {'Chores': 2, 'Movies': 1});
     });
 
@@ -75,6 +73,78 @@ void main() {
     });
   });
 
+  group('favorites', () {
+    Future<List<String>> names() async =>
+        (await repository.watchPickers().first)
+            .map((s) => s.picker.name)
+            .toList();
+
+    test('pickers start as not favorite', () async {
+      await repository.createPicker('Dinner');
+
+      final summary = (await repository.watchPickers().first).single;
+
+      expect(summary.picker.isFavorite, isFalse);
+    });
+
+    test('a favorite is listed before non-favorites', () async {
+      await repository.createPicker('A');
+      await repository.createPicker('B');
+      final c = await repository.createPicker('C');
+
+      await repository.setFavorite(c, isFavorite: true);
+
+      expect(await names(), ['C', 'A', 'B']);
+    });
+
+    test('each group keeps creation order', () async {
+      final a = await repository.createPicker('A');
+      await repository.createPicker('B');
+      final c = await repository.createPicker('C');
+      await repository.createPicker('D');
+
+      await repository.setFavorite(c, isFavorite: true);
+      await repository.setFavorite(a, isFavorite: true);
+
+      expect(await names(), ['A', 'C', 'B', 'D']);
+    });
+
+    test('unfavoriting restores the original position', () async {
+      await repository.createPicker('A');
+      final b = await repository.createPicker('B');
+      await repository.setFavorite(b, isFavorite: true);
+
+      await repository.setFavorite(b, isFavorite: false);
+
+      expect(await names(), ['A', 'B']);
+    });
+
+    test('favoriting does not touch other pickers or options', () async {
+      final a = await repository.createPicker('A');
+      await repository.addOption(a, 'One');
+      final b = await repository.createPicker('B');
+
+      await repository.setFavorite(b, isFavorite: true);
+
+      final summaries = await repository.watchPickers().first;
+      expect(
+        summaries.firstWhere((s) => s.picker.id == a).picker.isFavorite,
+        isFalse,
+      );
+      expect(summaries.firstWhere((s) => s.picker.id == a).optionCount, 1);
+    });
+
+    test('a duplicate of a favorite is not a favorite', () async {
+      final id = await repository.createPicker('Dinner');
+      await repository.setFavorite(id, isFavorite: true);
+
+      final copyId = await repository.duplicatePicker(id);
+
+      final copy = await repository.watchPicker(copyId).first;
+      expect(copy!.picker.isFavorite, isFalse);
+    });
+  });
+
   group('duplicatePicker', () {
     test('copies the picker with its options in order', () async {
       final id = await repository.createPicker('Dinner');
@@ -87,10 +157,7 @@ void main() {
       expect(copyId, isNot(id));
       final copy = await repository.watchPicker(copyId).first;
       expect(copy!.picker.name, 'Dinner copy');
-      expect(
-        copy.options.map((o) => o.label),
-        ['Sushi', 'Tacos', 'Pizza'],
-      );
+      expect(copy.options.map((o) => o.label), ['Sushi', 'Tacos', 'Pizza']);
       expect(copy.options.every((o) => o.pickerId == copyId), isTrue);
     });
 
@@ -142,10 +209,7 @@ void main() {
         BEGIN SELECT RAISE(ABORT, 'simulated failure'); END
       ''');
 
-      await expectLater(
-        repository.duplicatePicker(id),
-        throwsA(isA<Object>()),
-      );
+      await expectLater(repository.duplicatePicker(id), throwsA(isA<Object>()));
 
       final summaries = await repository.watchPickers().first;
       expect(summaries, hasLength(1));
@@ -166,18 +230,20 @@ void main() {
   });
 
   group('options', () {
-    test('addOption appears in the picker details in insertion order',
-        () async {
-      final id = await repository.createPicker('Taekwondo forms');
-      await repository.addOption(id, 'Taegeuk 1');
-      await repository.addOption(id, 'Taegeuk 2');
+    test(
+      'addOption appears in the picker details in insertion order',
+      () async {
+        final id = await repository.createPicker('Taekwondo forms');
+        await repository.addOption(id, 'Taegeuk 1');
+        await repository.addOption(id, 'Taegeuk 2');
 
-      final details = await repository.watchPicker(id).first;
-      expect(
-        details?.options.map((o) => o.label),
-        ['Taegeuk 1', 'Taegeuk 2'],
-      );
-    });
+        final details = await repository.watchPicker(id).first;
+        expect(details?.options.map((o) => o.label), [
+          'Taegeuk 1',
+          'Taegeuk 2',
+        ]);
+      },
+    );
 
     test('renameOption updates the label', () async {
       final id = await repository.createPicker('Movies');

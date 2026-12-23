@@ -79,8 +79,9 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 ### ✅ PBI-10: Search
 **What:** Search icon in the app bar on Home (filters pickers by name) and on the detail screen (filters options by label). Case-insensitive substring match; live as you type; a "No matches" state distinct from the empty state; back or the close button leaves search. Search only filters the *list*: Pick always draws from every option, and the query resets when a screen is left.
 
-### ⬜ PBI-11: Favorites *(high risk)*
-**What:** Pin pickers to the top of Home. Schema v2 + migration.
+### ✅ PBI-11: Favorites *(high risk)*
+**What:** Star toggle on each Home row pins a picker to the top; favorites come first, then creation order within each group (search keeps that order). Schema v2: new `isFavorite` column (default false) added by an `onUpgrade` migration; a duplicate of a favorite starts as a non-favorite. The migration is tested by opening a real v1-layout database with data and checking it survives.
+**Schema history:** v1 pickers + options · v2 `pickers.is_favorite`. Each schema-changing PBI bumps the version on its own.
 
 ### ⬜ PBI-12: Categories *(high risk)*
 **What:** Group pickers into categories and filter Home. New table + migration.

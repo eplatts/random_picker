@@ -123,8 +123,30 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
-  testWidgets('a failed picker duplicate shows a snackbar and adds no copy',
-      (tester) async {
+  testWidgets('a failed favorite toggle shows a snackbar and changes nothing', (
+    tester,
+  ) async {
+    await tester.runAsync(() => repository.createPicker('Movies'));
+    await pump(tester, const HomeScreen());
+    repository.failWrites = true;
+
+    await tester.tap(find.byTooltip('Add Movies to favorites'));
+    await settleWrites(tester);
+    await tester.pump();
+
+    expect(
+      find.text('Could not update favorites. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Add Movies to favorites'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('a failed picker duplicate shows a snackbar and adds no copy', (
+    tester,
+  ) async {
     await tester.runAsync(() => repository.createPicker('Movies'));
     await pump(tester, const HomeScreen());
     repository.failWrites = true;

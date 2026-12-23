@@ -7,7 +7,8 @@ import 'package:random_picker/features/pickers/domain/picker_summary.dart';
 /// underlying data changes. Callers are expected to pass validated input;
 /// see the ViewModels for validation rules.
 abstract interface class PickerRepository {
-  /// All pickers with their option counts, ordered by creation time.
+  /// All pickers with their option counts: favorites first, then by creation
+  /// time within each group.
   Stream<List<PickerSummary>> watchPickers();
 
   /// A single picker with its options, or `null` if it does not exist.
@@ -17,6 +18,9 @@ abstract interface class PickerRepository {
   Future<int> createPicker(String name);
 
   Future<void> renamePicker(int pickerId, String newName);
+
+  /// Marks or unmarks a picker as a favorite.
+  Future<void> setFavorite(int pickerId, {required bool isFavorite});
 
   /// Deletes the picker and all of its options.
   Future<void> deletePicker(int pickerId);

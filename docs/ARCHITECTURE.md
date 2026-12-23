@@ -96,4 +96,4 @@ New features (e.g. `features/history/`, `features/settings/`) follow the same th
 - Repository calls that can fail return typed results surfaced to the ViewModel; ViewModels translate failures into user-facing state (snackbars, inline errors) — never raw exceptions in the UI.
 - Writes triggered from the UI go through `runGuarded` (`core/utils/guarded_action.dart`), which turns a failure into a snackbar; the shared input sheet instead keeps itself open and shows the error inline so the user's text isn't lost.
 - Input validation lives in ViewModels (single source of truth), surfaced through form field error text.
-- Database migrations are versioned in Drift from schema v1 onward, so shipped data survives upgrades.
+- Database migrations are versioned in Drift from schema v1 onward, so shipped data survives upgrades. Each schema-changing PBI bumps `schemaVersion` on its own and ships a migration test that opens a database in the previous layout (see `test/core/database`). Current: v2.

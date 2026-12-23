@@ -26,7 +26,11 @@ class DriftPickerRepository implements PickerRepository {
     ])
       ..addColumns([optionCount])
       ..groupBy([_db.pickers.id])
-      ..orderBy([OrderingTerm.asc(_db.pickers.createdAt)]);
+      ..orderBy([
+        OrderingTerm.desc(_db.pickers.isFavorite),
+        OrderingTerm.asc(_db.pickers.createdAt),
+        OrderingTerm.asc(_db.pickers.id),
+      ]);
 
     return query.watch().map(
           (rows) => rows
@@ -75,6 +79,11 @@ class DriftPickerRepository implements PickerRepository {
           .write(PickersCompanion(name: Value(newName)));
 
   @override
+  Future<void> setFavorite(int pickerId, {required bool isFavorite}) =>
+      (_db.update(_db.pickers)..where((p) => p.id.equals(pickerId)))
+          .write(PickersCompanion(isFavorite: Value(isFavorite)));
+
+  @override
   Future<void> deletePicker(int pickerId) =>
       (_db.delete(_db.pickers)..where((p) => p.id.equals(pickerId))).go();
 
@@ -119,7 +128,12 @@ class DriftPickerRepository implements PickerRepository {
 }
 
 extension on PickerRow {
-  Picker toDomain() => Picker(id: id, name: name, createdAt: createdAt);
+  Picker toDomain() => Picker(
+        id: id,
+        name: name,
+        createdAt: createdAt,
+        isFavorite: isFavorite,
+      );
 }
 
 extension on PickerOptionRow {

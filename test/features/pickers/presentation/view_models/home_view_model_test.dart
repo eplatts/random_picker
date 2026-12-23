@@ -42,8 +42,7 @@ void main() {
     await repository.addOption(id, 'Sushi');
 
     await _waitUntil(
-      () =>
-          container.read(pickerSummariesProvider).value?.isNotEmpty ?? false,
+      () => container.read(pickerSummariesProvider).value?.isNotEmpty ?? false,
     );
 
     final summary = container.read(pickerSummariesProvider).value!.single;
@@ -53,8 +52,7 @@ void main() {
 
   group('HomeViewModel', () {
     test('createPicker trims the name before saving', () async {
-      final subscription =
-          container.listen(pickerSummariesProvider, (_, _) {});
+      final subscription = container.listen(pickerSummariesProvider, (_, _) {});
       addTearDown(subscription.close);
       await container.read(pickerSummariesProvider.future);
 
@@ -63,16 +61,14 @@ void main() {
 
       await _waitUntil(
         () =>
-            container.read(pickerSummariesProvider).value?.isNotEmpty ??
-            false,
+            container.read(pickerSummariesProvider).value?.isNotEmpty ?? false,
       );
       final summary = container.read(pickerSummariesProvider).value!.single;
       expect(summary.picker.name, 'Chores');
     });
 
     test('renamePicker trims the new name before saving', () async {
-      final subscription =
-          container.listen(pickerSummariesProvider, (_, _) {});
+      final subscription = container.listen(pickerSummariesProvider, (_, _) {});
       addTearDown(subscription.close);
       await container.read(pickerSummariesProvider.future);
 
@@ -90,8 +86,7 @@ void main() {
     });
 
     test('deletePicker removes the picker', () async {
-      final subscription =
-          container.listen(pickerSummariesProvider, (_, _) {});
+      final subscription = container.listen(pickerSummariesProvider, (_, _) {});
       addTearDown(subscription.close);
       await container.read(pickerSummariesProvider.future);
 
@@ -99,8 +94,7 @@ void main() {
       final id = await repository.createPicker('Temporary');
       await _waitUntil(
         () =>
-            container.read(pickerSummariesProvider).value?.isNotEmpty ??
-            false,
+            container.read(pickerSummariesProvider).value?.isNotEmpty ?? false,
       );
 
       final viewModel = container.read(homeViewModelProvider);
@@ -109,6 +103,25 @@ void main() {
       await _waitUntil(
         () => container.read(pickerSummariesProvider).value?.isEmpty ?? false,
       );
+    });
+
+    test('setFavorite toggles a picker and reorders the list', () async {
+      final repository = container.read(pickerRepositoryProvider);
+      await repository.createPicker('A');
+      final b = await repository.createPicker('B');
+      final viewModel = container.read(homeViewModelProvider);
+
+      await viewModel.setFavorite(b, isFavorite: true);
+      var names = (await repository.watchPickers().first)
+          .map((s) => s.picker.name)
+          .toList();
+      expect(names, ['B', 'A']);
+
+      await viewModel.setFavorite(b, isFavorite: false);
+      names = (await repository.watchPickers().first)
+          .map((s) => s.picker.name)
+          .toList();
+      expect(names, ['A', 'B']);
     });
 
     test('duplicatePicker copies the picker via the repository', () async {

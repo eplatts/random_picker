@@ -39,8 +39,9 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('shows the empty state when there are no pickers',
-      (tester) async {
+  testWidgets('shows the empty state when there are no pickers', (
+    tester,
+  ) async {
     await pumpHomeScreen(tester);
 
     expect(find.text('No pickers yet'), findsOneWidget);
@@ -79,8 +80,7 @@ void main() {
   });
 
   group('create', () {
-    testWidgets('shows a validation error for an empty name',
-        (tester) async {
+    testWidgets('shows a validation error for an empty name', (tester) async {
       await pumpHomeScreen(tester);
 
       await tester.tap(find.byTooltip('New picker'));
@@ -119,10 +119,7 @@ void main() {
       await tester.tap(find.text('Rename'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.widgetWithText(TextFormField, 'Old name'),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(TextFormField, 'Old name'), findsOneWidget);
 
       await tester.enterText(find.byType(TextFormField), 'New name');
       await tester.runAsync(() async {
@@ -204,9 +201,92 @@ void main() {
     });
   });
 
+  group('favorites', () {
+    testWidgets('tapping the star moves the picker to the top', (tester) async {
+      await tester.runAsync(() async {
+        await repository.createPicker('Alpha');
+        await repository.createPicker('Beta');
+      });
+      await pumpHomeScreen(tester);
+      expect(
+        tester.getTopLeft(find.text('Alpha')).dy,
+        lessThan(tester.getTopLeft(find.text('Beta')).dy),
+      );
+
+      await tester.runAsync(() async {
+        await tester.tap(find.byTooltip('Add Beta to favorites'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('Beta')).dy,
+        lessThan(tester.getTopLeft(find.text('Alpha')).dy),
+      );
+    });
+
+    testWidgets('a favorite shows a filled star with a remove tooltip', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        final id = await repository.createPicker('Alpha');
+        await repository.setFavorite(id, isFavorite: true);
+      });
+      await pumpHomeScreen(tester);
+
+      expect(find.byIcon(Icons.star), findsOneWidget);
+      expect(find.byIcon(Icons.star_border), findsNothing);
+      expect(find.byTooltip('Remove Alpha from favorites'), findsOneWidget);
+    });
+
+    testWidgets('tapping a favorite again removes it', (tester) async {
+      await tester.runAsync(() async {
+        await repository.createPicker('Alpha');
+        final beta = await repository.createPicker('Beta');
+        await repository.setFavorite(beta, isFavorite: true);
+      });
+      await pumpHomeScreen(tester);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.byTooltip('Remove Beta from favorites'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('Alpha')).dy,
+        lessThan(tester.getTopLeft(find.text('Beta')).dy),
+      );
+    });
+
+    testWidgets('search keeps favorites first among the matches', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await repository.createPicker('Dinner one');
+        final two = await repository.createPicker('Dinner two');
+        await repository.createPicker('Movies');
+        await repository.setFavorite(two, isFavorite: true);
+      });
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.byTooltip('Search pickers'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'dinner');
+      await tester.pump();
+
+      expect(find.text('Movies'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Dinner two')).dy,
+        lessThan(tester.getTopLeft(find.text('Dinner one')).dy),
+      );
+    });
+  });
+
   group('duplicate', () {
-    testWidgets('adds a copy next to the original and confirms',
-        (tester) async {
+    testWidgets('adds a copy next to the original and confirms', (
+      tester,
+    ) async {
       await tester.runAsync(() async {
         final id = await repository.createPicker('Dinner');
         await repository.addOption(id, 'Sushi');

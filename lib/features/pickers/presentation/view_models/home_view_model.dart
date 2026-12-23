@@ -35,6 +35,9 @@ class HomeViewModel {
   Future<void> deletePicker(int pickerId) =>
       _repository.deletePicker(pickerId);
 
+  Future<void> setFavorite(int pickerId, {required bool isFavorite}) =>
+      _repository.setFavorite(pickerId, isFavorite: isFavorite);
+
   Future<void> duplicatePicker(int pickerId) =>
       _repository.duplicatePicker(pickerId);
 }
