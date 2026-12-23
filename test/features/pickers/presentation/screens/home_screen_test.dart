@@ -201,6 +201,205 @@ void main() {
     });
   });
 
+  group('categories', () {
+    Future<void> settle(WidgetTester tester) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> seedFoodAndMovies(WidgetTester tester) =>
+        tester.runAsync(() async {
+          final food = await repository.createCategory('Food');
+          await repository.createCategory('Fun');
+          final dinner = await repository.createPicker('Dinner');
+          await repository.createPicker('Movies');
+          await repository.setPickerCategory(dinner, food);
+        });
+
+    testWidgets('shows no filter chips until a category exists', (
+      tester,
+    ) async {
+      await tester.runAsync(() => repository.createPicker('Movies'));
+      await pumpHomeScreen(tester);
+
+      expect(find.byType(ChoiceChip), findsNothing);
+    });
+
+    testWidgets('chips filter the list and All restores it', (tester) async {
+      await seedFoodAndMovies(tester);
+      await pumpHomeScreen(tester);
+      expect(find.byType(ChoiceChip), findsNWidgets(3)); // All, Food, Fun
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Food'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dinner'), findsOneWidget);
+      expect(find.text('Movies'), findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dinner'), findsOneWidget);
+      expect(find.text('Movies'), findsOneWidget);
+    });
+
+    testWidgets('deleting the filtered category falls back to All', (
+      tester,
+    ) async {
+      await seedFoodAndMovies(tester);
+      await pumpHomeScreen(tester);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Food'));
+      await tester.pumpAndSettle();
+      expect(find.text('Movies'), findsNothing);
+
+      await tester.runAsync(() async {
+        final food = (await repository.watchCategories().first)
+            .firstWhere((c) => c.category.name == 'Food');
+        await repository.deleteCategory(food.category.id);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dinner'), findsOneWidget);
+      expect(find.text('Movies'), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, 'Food'), findsNothing);
+    });
+
+    testWidgets('an empty category says so', (tester) async {
+      await seedFoodAndMovies(tester);
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Fun'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No pickers in this category.'), findsOneWidget);
+      expect(find.text('No pickers yet'), findsNothing);
+    });
+
+    testWidgets('opening search in an empty category is not "no matches"', (
+      tester,
+    ) async {
+      await seedFoodAndMovies(tester);
+      await pumpHomeScreen(tester);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Fun'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Search pickers'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No pickers in this category.'), findsOneWidget);
+      expect(find.textContaining('No matches'), findsNothing);
+    });
+
+    testWidgets('a search that filters out a category says no matches', (
+      tester,
+    ) async {
+      await seedFoodAndMovies(tester);
+      await pumpHomeScreen(tester);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Food'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Search pickers'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump();
+
+      expect(find.text('No matches for "zzz"'), findsOneWidget);
+      expect(find.text('No pickers in this category.'), findsNothing);
+    });
+
+    testWidgets('a picker row shows its category', (tester) async {
+      await seedFoodAndMovies(tester);
+      await pumpHomeScreen(tester);
+
+      expect(find.text('0 options · Food'), findsOneWidget);
+      expect(find.text('0 options'), findsOneWidget); // Movies
+    });
+
+    testWidgets('the category filter combines with search', (tester) async {
+      await tester.runAsync(() async {
+        final food = await repository.createCategory('Food');
+        final a = await repository.createPicker('Dinner');
+        final b = await repository.createPicker('Dinner party');
+        await repository.createPicker('Dinner club');
+        await repository.setPickerCategory(a, food);
+        await repository.setPickerCategory(b, food);
+      });
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Food'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Search pickers'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'party');
+      await tester.pump();
+
+      expect(find.text('Dinner party'), findsOneWidget);
+      expect(find.text('Dinner'), findsNothing);
+      expect(find.text('Dinner club'), findsNothing);
+    });
+
+    testWidgets('the menu files a picker under an existing category', (
+      tester,
+    ) async {
+      await seedFoodAndMovies(tester);
+      await pumpHomeScreen(tester);
+
+      // Movies is the second row.
+      await tester.tap(find.byIcon(Icons.more_vert).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Category…'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(ListTile, 'Food'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('0 options · Food'), findsNWidgets(2));
+    });
+
+    testWidgets('the menu can clear a picker\'s category', (tester) async {
+      await seedFoodAndMovies(tester);
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert).first); // Dinner
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Category…'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(ListTile, 'None'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('0 options · Food'), findsNothing);
+    });
+
+    testWidgets('the menu can create a new category and file under it', (
+      tester,
+    ) async {
+      await tester.runAsync(() => repository.createPicker('Movies'));
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Category…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New category…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), 'Fun');
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await settle(tester);
+
+      expect(find.text('0 options · Fun'), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, 'Fun'), findsOneWidget);
+    });
+  });
+
   group('favorites', () {
     testWidgets('tapping the star moves the picker to the top', (tester) async {
       await tester.runAsync(() async {

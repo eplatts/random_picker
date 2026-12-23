@@ -16,10 +16,10 @@ Built with **Flutter** and **Material 3**.
 - Create named pickers, each with a list of options
 - Add, edit, and delete options
 - Pick one option at random, and pick again with a single tap
-- Star favorite pickers to keep them at the top, duplicate a picker, search pickers and options, and choose System, Light, or Dark theme
+- Star favorite pickers to keep them at the top, group pickers into categories, duplicate a picker, search pickers and options, and choose System, Light, or Dark theme
 - Everything is saved locally on-device — no account, no network required
 
-Planned: categories, selection history, weighted choices, no-repeat mode, statistics, import/export, and optional cloud backup. See the [backlog](docs/BACKLOG.md).
+Planned: selection history, weighted choices, no-repeat mode, statistics, import/export, and optional cloud backup. See the [backlog](docs/BACKLOG.md).
 
 ## Documentation
 

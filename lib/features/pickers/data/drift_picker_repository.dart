@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:random_picker/core/database/app_database.dart';
+import 'package:random_picker/features/pickers/domain/category.dart';
+import 'package:random_picker/features/pickers/domain/category_summary.dart';
 import 'package:random_picker/features/pickers/domain/copy_name.dart';
 import 'package:random_picker/features/pickers/domain/picker.dart';
 import 'package:random_picker/features/pickers/domain/picker_details.dart';
@@ -79,6 +81,81 @@ class DriftPickerRepository implements PickerRepository {
           .write(PickersCompanion(name: Value(newName)));
 
   @override
+  Stream<List<CategorySummary>> watchCategories() {
+    final query = _db.select(_db.categories).join([
+      leftOuterJoin(
+        _db.pickers,
+        _db.pickers.categoryId.equalsExp(_db.categories.id),
+      ),
+    ])
+      ..orderBy([
+        OrderingTerm.asc(_db.categories.createdAt),
+        OrderingTerm.asc(_db.categories.id),
+        OrderingTerm.asc(_db.pickers.id),
+      ]);
+
+    return query.watch().map((rows) {
+      final categories = <int, Category>{};
+      final pickerIds = <int, List<int>>{};
+      for (final row in rows) {
+        final category = row.readTable(_db.categories).toDomain();
+        categories[category.id] = category;
+        final ids = pickerIds.putIfAbsent(category.id, () => []);
+        final picker = row.readTableOrNull(_db.pickers);
+        if (picker != null) ids.add(picker.id);
+      }
+      return [
+        for (final category in categories.values)
+          CategorySummary(
+            category: category,
+            pickerIds: pickerIds[category.id]!,
+          ),
+      ];
+    });
+  }
+
+  @override
+  Future<int> createCategory(String name) =>
+      _db.into(_db.categories).insert(CategoriesCompanion.insert(name: name));
+
+  @override
+  Future<int> createCategoryForPicker(String name, int pickerId) =>
+      _db.transaction(() async {
+        final categoryId = await createCategory(name);
+        await setPickerCategory(pickerId, categoryId);
+        return categoryId;
+      });
+
+  @override
+  Future<void> renameCategory(int categoryId, String newName) =>
+      (_db.update(_db.categories)..where((c) => c.id.equals(categoryId)))
+          .write(CategoriesCompanion(name: Value(newName)));
+
+  @override
+  Future<void> deleteCategory(int categoryId) =>
+      (_db.delete(_db.categories)..where((c) => c.id.equals(categoryId))).go();
+
+  @override
+  Future<void> restoreCategory(Category category, List<int> pickerIds) =>
+      _db.transaction(() async {
+        await _db.into(_db.categories).insert(
+              CategoriesCompanion.insert(
+                id: Value(category.id),
+                name: category.name,
+                createdAt: Value(category.createdAt),
+              ),
+            );
+        await (_db.update(_db.pickers)
+              ..where((p) => p.id.isIn(pickerIds) & p.categoryId.isNull()))
+            .write(PickersCompanion(categoryId: Value(category.id)));
+      });
+
+  @override
+  Future<void> setPickerCategory(int pickerId, int? categoryId) =>
+      (_db.update(_db.pickers)..where((p) => p.id.equals(pickerId)))
+          .write(PickersCompanion(categoryId: Value(categoryId)));
+
+  @override
   Future<void> setFavorite(int pickerId, {required bool isFavorite}) =>
       (_db.update(_db.pickers)..where((p) => p.id.equals(pickerId)))
           .write(PickersCompanion(isFavorite: Value(isFavorite)));
@@ -97,9 +174,13 @@ class DriftPickerRepository implements PickerRepository {
         }
         final existingNames =
             (await _db.select(_db.pickers).get()).map((p) => p.name);
-        final copyId = await createPicker(
-          nextCopyName(source.name, existingNames),
-        );
+        // The copy stays in the original's category, but is not a favorite.
+        final copyId = await _db.into(_db.pickers).insert(
+              PickersCompanion.insert(
+                name: nextCopyName(source.name, existingNames),
+                categoryId: Value(source.categoryId),
+              ),
+            );
         final options = await (_db.select(_db.pickerOptions)
               ..where((o) => o.pickerId.equals(pickerId))
               ..orderBy([(o) => OrderingTerm.asc(o.id)]))
@@ -127,12 +208,17 @@ class DriftPickerRepository implements PickerRepository {
           .go();
 }
 
+extension on CategoryRow {
+  Category toDomain() => Category(id: id, name: name, createdAt: createdAt);
+}
+
 extension on PickerRow {
   Picker toDomain() => Picker(
         id: id,
         name: name,
         createdAt: createdAt,
         isFavorite: isFavorite,
+        categoryId: categoryId,
       );
 }
 

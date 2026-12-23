@@ -81,10 +81,10 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 
 ### ✅ PBI-11: Favorites *(high risk)*
 **What:** Star toggle on each Home row pins a picker to the top; favorites come first, then creation order within each group (search keeps that order). Schema v2: new `isFavorite` column (default false) added by an `onUpgrade` migration; a duplicate of a favorite starts as a non-favorite. The migration is tested by opening a real v1-layout database with data and checking it survives.
-**Schema history:** v1 pickers + options · v2 `pickers.is_favorite`. Each schema-changing PBI bumps the version on its own.
+**Schema history:** v1 pickers + options · v2 `pickers.is_favorite` · v3 `categories` + `pickers.category_id`. Each schema-changing PBI bumps the version on its own.
 
-### ⬜ PBI-12: Categories *(high risk)*
-**What:** Group pickers into categories and filter Home. New table + migration.
+### ✅ PBI-12: Categories *(high risk)*
+**What:** Group pickers into categories. Each picker has at most one category (multiple groups per picker is a possible later PBI: it would add a join table, with a migration copying each picker's current category into it). Home shows filter chips ("All" plus one per category) that combine with search and keep favorites first; a picker's category appears in its row subtitle. A picker's menu has "Category…" (choose, clear, or create a new one). A Categories screen (app bar → "Manage categories") adds, renames and deletes categories. Deleting a category **keeps its pickers (they become uncategorized)**, after a confirmation that states how many pickers are affected, and a snackbar offers **Undo** that restores the category and refiles its pickers (skipping any since deleted or moved elsewhere). Duplicating a picker keeps its category. Schema v3: new `categories` table and nullable `pickers.category_id` (`ON DELETE SET NULL`), added by `onUpgrade`; migration tested from both v1 and v2 layouts.
 
 ### ⬜ PBI-13: Selection history *(high risk)*
 **What:** Per-picker log of past results, with a cap or clear option. New table + migration.

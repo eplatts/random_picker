@@ -42,6 +42,8 @@ No custom sizes outside the scale — respecting the scale is what keeps dynamic
 
 ```
 Home (picker list)
+ ├── category chips → filter pickers (All / each category)
+ ├── label icon → Categories (add / rename / delete with confirmation + Undo)
  ├── search icon → filter pickers by name (back / close leaves search)
  ├── star on a row → toggle favorite (favorites sort first)
  ├── FAB → "New picker" bottom sheet (name input)
@@ -49,7 +51,7 @@ Home (picker list)
  │    ├── search icon → filter options by label (Pick still uses all options)
  │    ├── options list (add / edit / delete via bottom sheets)
  │    └── Pick button (bottom-anchored) → result display
- └── long-press / overflow → rename, duplicate, delete (with confirmation)
+ └── long-press / overflow → rename, category, duplicate, delete (with confirmation)
 ```
 
 - Routing via `go_router` with path-based routes (`/`, `/picker/:id`) — deep-link ready.

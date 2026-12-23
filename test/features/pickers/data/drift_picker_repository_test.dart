@@ -73,6 +73,164 @@ void main() {
     });
   });
 
+  group('categories', () {
+    test('lists categories in creation order with picker counts', () async {
+      final food = await repository.createCategory('Food');
+      await repository.createCategory('Fun');
+      final dinner = await repository.createPicker('Dinner');
+      final lunch = await repository.createPicker('Lunch');
+      await repository.createPicker('Uncategorized');
+      await repository.setPickerCategory(dinner, food);
+      await repository.setPickerCategory(lunch, food);
+
+      final categories = await repository.watchCategories().first;
+
+      expect(categories.map((c) => c.category.name), ['Food', 'Fun']);
+      expect(categories.map((c) => c.pickerCount), [2, 0]);
+      expect(categories.first.pickerIds, [dinner, lunch]);
+      expect(categories.last.pickerIds, isEmpty);
+    });
+
+    test('createCategoryForPicker creates the category and files the picker',
+        () async {
+      final picker = await repository.createPicker('Dinner');
+
+      final id = await repository.createCategoryForPicker('Food', picker);
+
+      final category = (await repository.watchCategories().first).single;
+      expect(category.category.id, id);
+      expect(category.pickerIds, [picker]);
+      final summary = (await repository.watchPickers().first).single;
+      expect(summary.picker.categoryId, id);
+    });
+
+    test('createCategoryForPicker leaves no category behind on failure',
+        () async {
+      final picker = await repository.createPicker('Dinner');
+      // Fail the filing step, after the category row has been inserted.
+      await db.customStatement('''
+        CREATE TRIGGER fail_assign BEFORE UPDATE OF category_id ON pickers
+        BEGIN SELECT RAISE(ABORT, 'simulated failure'); END
+      ''');
+
+      await expectLater(
+        repository.createCategoryForPicker('Food', picker),
+        throwsA(isA<Object>()),
+      );
+
+      expect(await repository.watchCategories().first, isEmpty);
+      expect(
+        (await repository.watchPickers().first).single.picker.categoryId,
+        isNull,
+      );
+    });
+
+    test('renameCategory changes only the name', () async {
+      final id = await repository.createCategory('Food');
+      final picker = await repository.createPicker('Dinner');
+      await repository.setPickerCategory(picker, id);
+
+      await repository.renameCategory(id, 'Meals');
+
+      final category = (await repository.watchCategories().first).single;
+      expect(category.category.name, 'Meals');
+      expect(category.pickerIds, [picker]);
+    });
+
+    test('setPickerCategory files and clears a picker', () async {
+      final food = await repository.createCategory('Food');
+      final picker = await repository.createPicker('Dinner');
+
+      await repository.setPickerCategory(picker, food);
+      var summary = (await repository.watchPickers().first).single;
+      expect(summary.picker.categoryId, food);
+
+      await repository.setPickerCategory(picker, null);
+      summary = (await repository.watchPickers().first).single;
+      expect(summary.picker.categoryId, isNull);
+    });
+
+    test('deleting a category keeps its pickers, uncategorized', () async {
+      final food = await repository.createCategory('Food');
+      final other = await repository.createCategory('Fun');
+      final dinner = await repository.createPicker('Dinner');
+      final games = await repository.createPicker('Games');
+      await repository.addOption(dinner, 'Sushi');
+      await repository.setPickerCategory(dinner, food);
+      await repository.setPickerCategory(games, other);
+
+      await repository.deleteCategory(food);
+
+      final pickers = await repository.watchPickers().first;
+      expect(pickers, hasLength(2));
+      final kept = pickers.firstWhere((s) => s.picker.id == dinner);
+      expect(kept.picker.categoryId, isNull);
+      expect(kept.optionCount, 1);
+      // Other categories are untouched.
+      expect(
+        pickers.firstWhere((s) => s.picker.id == games).picker.categoryId,
+        other,
+      );
+      expect(
+        (await repository.watchCategories().first).map((c) => c.category.id),
+        [other],
+      );
+    });
+
+    test('restoreCategory brings back the category and its pickers', () async {
+      final food = await repository.createCategory('Food');
+      final a = await repository.createPicker('A');
+      final b = await repository.createPicker('B');
+      await repository.setPickerCategory(a, food);
+      await repository.setPickerCategory(b, food);
+      final before = (await repository.watchCategories().first).single;
+      await repository.deleteCategory(food);
+
+      await repository.restoreCategory(before.category, before.pickerIds);
+
+      final after = (await repository.watchCategories().first).single;
+      expect(after, before); // same id, name, createdAt and pickers
+      final pickers = await repository.watchPickers().first;
+      expect(pickers.map((s) => s.picker.categoryId), [food, food]);
+    });
+
+    test('restoreCategory leaves pickers that moved on or were deleted',
+        () async {
+      final food = await repository.createCategory('Food');
+      final fun = await repository.createCategory('Fun');
+      final a = await repository.createPicker('A');
+      final b = await repository.createPicker('B');
+      final c = await repository.createPicker('C');
+      for (final id in [a, b, c]) {
+        await repository.setPickerCategory(id, food);
+      }
+      final before = (await repository.watchCategories().first)
+          .firstWhere((s) => s.category.id == food);
+      await repository.deleteCategory(food);
+      await repository.setPickerCategory(b, fun); // refiled meanwhile
+      await repository.deletePicker(c); // deleted meanwhile
+
+      await repository.restoreCategory(before.category, before.pickerIds);
+
+      final pickers = await repository.watchPickers().first;
+      expect(
+        {for (final s in pickers) s.picker.id: s.picker.categoryId},
+        {a: food, b: fun},
+      );
+    });
+
+    test('a duplicate stays in the original category', () async {
+      final food = await repository.createCategory('Food');
+      final dinner = await repository.createPicker('Dinner');
+      await repository.setPickerCategory(dinner, food);
+
+      final copyId = await repository.duplicatePicker(dinner);
+
+      final copy = await repository.watchPicker(copyId).first;
+      expect(copy!.picker.categoryId, food);
+    });
+  });
+
   group('favorites', () {
     Future<List<String>> names() async =>
         (await repository.watchPickers().first)

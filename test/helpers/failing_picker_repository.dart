@@ -1,3 +1,5 @@
+import 'package:random_picker/features/pickers/domain/category.dart';
+import 'package:random_picker/features/pickers/domain/category_summary.dart';
 import 'package:random_picker/features/pickers/domain/picker_details.dart';
 import 'package:random_picker/features/pickers/domain/picker_repository.dart';
 import 'package:random_picker/features/pickers/domain/picker_summary.dart';
@@ -36,6 +38,33 @@ class FailingPickerRepository implements PickerRepository {
   @override
   Future<void> deletePicker(int pickerId) =>
       _write(() => _inner.deletePicker(pickerId));
+
+  @override
+  Stream<List<CategorySummary>> watchCategories() => _inner.watchCategories();
+
+  @override
+  Future<int> createCategory(String name) =>
+      _write(() => _inner.createCategory(name));
+
+  @override
+  Future<int> createCategoryForPicker(String name, int pickerId) =>
+      _write(() => _inner.createCategoryForPicker(name, pickerId));
+
+  @override
+  Future<void> renameCategory(int categoryId, String newName) =>
+      _write(() => _inner.renameCategory(categoryId, newName));
+
+  @override
+  Future<void> deleteCategory(int categoryId) =>
+      _write(() => _inner.deleteCategory(categoryId));
+
+  @override
+  Future<void> restoreCategory(Category category, List<int> pickerIds) =>
+      _write(() => _inner.restoreCategory(category, pickerIds));
+
+  @override
+  Future<void> setPickerCategory(int pickerId, int? categoryId) =>
+      _write(() => _inner.setPickerCategory(pickerId, categoryId));
 
   @override
   Future<void> setFavorite(int pickerId, {required bool isFavorite}) =>

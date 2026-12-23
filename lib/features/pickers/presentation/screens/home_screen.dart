@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:random_picker/app/router.dart';
 import 'package:random_picker/core/utils/guarded_action.dart';
+import 'package:random_picker/features/pickers/domain/category_summary.dart';
 import 'package:random_picker/features/pickers/domain/picker_summary.dart';
+import 'package:random_picker/features/pickers/presentation/view_models/category_view_model.dart';
 import 'package:random_picker/features/pickers/presentation/view_models/home_view_model.dart';
 import 'package:random_picker/features/pickers/presentation/view_models/search_view_model.dart';
+import 'package:random_picker/features/pickers/presentation/widgets/category_widgets.dart';
 import 'package:random_picker/features/pickers/presentation/widgets/delete_picker_dialog.dart';
 import 'package:random_picker/features/pickers/presentation/widgets/picker_name_sheet.dart';
 import 'package:random_picker/features/pickers/presentation/widgets/search_widgets.dart';
@@ -20,6 +23,13 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pickers = ref.watch(pickerSummariesProvider);
+    final categories = ref.watch(categorySummariesProvider).value ?? const [];
+    final selectedCategory = ref.watch(categoryFilterProvider);
+    // A filter pointing at a category that no longer exists means "All".
+    final activeCategory =
+        categories.any((c) => c.category.id == selectedCategory)
+            ? selectedCategory
+            : null;
     final query = ref.watch(homeSearchProvider);
     final search = ref.read(homeSearchProvider.notifier);
     return PopScope(
@@ -43,6 +53,12 @@ class HomeScreen extends ConsumerWidget {
                     tooltip: 'Search pickers',
                     onPressed: search.open,
                   ),
+                  IconButton(
+                    icon: const Icon(Icons.label_outline),
+                    tooltip: 'Manage categories',
+                    onPressed: () =>
+                        unawaited(context.push<void>(AppRoutes.categories)),
+                  ),
                   const ThemeModeButton(),
                 ]
               : [
@@ -58,10 +74,27 @@ class HomeScreen extends ConsumerWidget {
           error: (error, stackTrace) => const _ErrorState(),
           data: (summaries) {
             if (summaries.isEmpty) return const _EmptyState();
-            final shown = filterPickerSummaries(summaries, query ?? '');
-            return shown.isEmpty
-                ? NoMatchesState(query: query ?? '')
-                : _PickerList(summaries: shown);
+            final inCategory = filterByCategory(summaries, activeCategory);
+            final shown = filterPickerSummaries(inCategory, query ?? '');
+            return Column(
+              children: [
+                if (categories.isNotEmpty)
+                  CategoryFilterChips(
+                    categories: categories,
+                    selectedId: activeCategory,
+                  ),
+                Expanded(
+                  // An empty category is reported as such, even mid-search;
+                  // "no matches" is only for a search that filters out a
+                  // non-empty list.
+                  child: shown.isNotEmpty
+                      ? _PickerList(summaries: shown, categories: categories)
+                      : inCategory.isEmpty
+                          ? const _EmptyCategoryState()
+                          : NoMatchesState(query: query ?? ''),
+                ),
+              ],
+            );
           },
         ),
         floatingActionButton: FloatingActionButton(
@@ -79,9 +112,10 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _PickerList extends ConsumerWidget {
-  const _PickerList({required this.summaries});
+  const _PickerList({required this.summaries, required this.categories});
 
   final List<PickerSummary> summaries;
+  final List<CategorySummary> categories;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -98,7 +132,7 @@ class _PickerList extends ConsumerWidget {
             ),
           ),
           title: Text(summary.picker.name),
-          subtitle: Text(_optionCountLabel(summary.optionCount)),
+          subtitle: Text(_subtitle(summary)),
           onTap: () {
             // Leaving Home resets search, so coming back shows the full list.
             ref.read(homeSearchProvider.notifier).close();
@@ -127,6 +161,10 @@ class _PickerList extends ConsumerWidget {
                   PopupMenuItem(
                     value: _PickerAction.rename,
                     child: Text('Rename'),
+                  ),
+                  PopupMenuItem(
+                    value: _PickerAction.category,
+                    child: Text('Category…'),
                   ),
                   PopupMenuItem(
                     value: _PickerAction.duplicate,
@@ -159,6 +197,15 @@ class _PickerList extends ConsumerWidget {
             ref,
             pickerId: summary.picker.id,
             initialName: summary.picker.name,
+          ),
+        );
+      case _PickerAction.category:
+        unawaited(
+          showPickerCategorySheet(
+            context,
+            ref,
+            picker: summary.picker,
+            categories: categories,
           ),
         );
       case _PickerAction.duplicate:
@@ -210,11 +257,46 @@ class _PickerList extends ConsumerWidget {
     }
   }
 
+  String _subtitle(PickerSummary summary) {
+    final options = _optionCountLabel(summary.optionCount);
+    final categoryName = categories
+        .where((c) => c.category.id == summary.picker.categoryId)
+        .map((c) => c.category.name)
+        .firstOrNull;
+    return categoryName == null ? options : '$options · $categoryName';
+  }
+
   String _optionCountLabel(int count) =>
       count == 1 ? '1 option' : '$count options';
 }
 
-enum _PickerAction { rename, duplicate, delete }
+enum _PickerAction { rename, category, duplicate, delete }
+
+/// Shown when the selected category has no pickers.
+class _EmptyCategoryState extends StatelessWidget {
+  const _EmptyCategoryState();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.label_outline, size: 48, color: colorScheme.primary),
+            const SizedBox(height: 16),
+            const Text(
+              'No pickers in this category.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();

@@ -4,12 +4,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'app_database.g.dart';
 
+@DataClassName('CategoryRow')
+class Categories extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 50)();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 @DataClassName('PickerRow')
 class Pickers extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().withLength(min: 1, max: 50)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
+
+  /// The picker's category, or null if uncategorized. Deleting a category
+  /// keeps its pickers and clears this.
+  IntColumn get categoryId => integer()
+      .nullable()
+      .references(Categories, #id, onDelete: KeyAction.setNull)();
 }
 
 @DataClassName('PickerOptionRow')
@@ -20,7 +33,7 @@ class PickerOptions extends Table {
   TextColumn get label => text().withLength(min: 1, max: 100)();
 }
 
-@DriftDatabase(tables: [Pickers, PickerOptions])
+@DriftDatabase(tables: [Categories, Pickers, PickerOptions])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -28,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.open() : super(driftDatabase(name: 'random_picker'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -36,6 +49,11 @@ class AppDatabase extends _$AppDatabase {
           // v2 (PBI-11): favorites. Existing pickers become not-favorite.
           if (from < 2) {
             await migrator.addColumn(pickers, pickers.isFavorite);
+          }
+          // v3 (PBI-12): categories. Existing pickers stay uncategorized.
+          if (from < 3) {
+            await migrator.createTable(categories);
+            await migrator.addColumn(pickers, pickers.categoryId);
           }
         },
         beforeOpen: (details) async {

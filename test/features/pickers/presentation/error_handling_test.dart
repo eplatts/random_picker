@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:random_picker/core/database/app_database.dart';
 import 'package:random_picker/features/pickers/data/drift_picker_repository.dart';
+import 'package:random_picker/features/pickers/presentation/screens/categories_screen.dart';
 import 'package:random_picker/features/pickers/presentation/screens/home_screen.dart';
 import 'package:random_picker/features/pickers/presentation/screens/picker_detail_screen.dart';
 
@@ -139,6 +140,83 @@ void main() {
       findsOneWidget,
     );
     expect(find.byTooltip('Add Movies to favorites'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('a failed category assignment shows a snackbar', (tester) async {
+    await tester.runAsync(() async {
+      await repository.createCategory('Food');
+      await repository.createPicker('Movies');
+    });
+    await pump(tester, const HomeScreen());
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Category…'));
+    await tester.pumpAndSettle();
+    repository.failWrites = true;
+    await tester.tap(find.widgetWithText(ListTile, 'Food'));
+    await settleWrites(tester);
+    await tester.pump();
+
+    expect(
+      find.text('Could not change the category. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('0 options · Food'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('a failed category delete shows a snackbar and keeps it', (
+    tester,
+  ) async {
+    await tester.runAsync(() => repository.createCategory('Food'));
+    await pump(tester, const CategoriesScreen());
+    repository.failWrites = true;
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await settleWrites(tester);
+    await tester.pump();
+
+    expect(
+      find.text('Could not delete the category. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Deleted "Food"'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('a failed category Undo shows a snackbar', (tester) async {
+    await tester.runAsync(() => repository.createCategory('Food'));
+    await pump(tester, const CategoriesScreen());
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await settleWrites(tester);
+    await tester.pump(const Duration(seconds: 1));
+
+    repository.failWrites = true;
+    await tester.tap(find.text('Undo'));
+    await settleWrites(tester);
+    // The failure snackbar queues behind the dismissing undo snackbar.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Could not restore the category.'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpAndSettle(const Duration(seconds: 5));

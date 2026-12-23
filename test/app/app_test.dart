@@ -74,6 +74,39 @@ void main() {
     expect(find.text('Movies'), findsOneWidget);
   });
 
+  testWidgets('Manage categories opens the categories screen and returns', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final container = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const RandomPickerApp(),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Manage categories'));
+    await tester.pumpAndSettle();
+    expect(find.text('Categories'), findsOneWidget);
+    expect(find.text('No categories yet'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Random Picker'), findsOneWidget);
+  });
+
   testWidgets('tapping a picker navigates to its detail screen',
       (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
