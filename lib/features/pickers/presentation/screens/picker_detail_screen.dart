@@ -8,7 +8,9 @@ import 'package:random_picker/features/pickers/domain/option_picker.dart';
 import 'package:random_picker/features/pickers/domain/picker_option.dart';
 import 'package:random_picker/features/pickers/presentation/view_models/pick_result_view_model.dart';
 import 'package:random_picker/features/pickers/presentation/view_models/picker_detail_view_model.dart';
+import 'package:random_picker/features/pickers/presentation/view_models/search_view_model.dart';
 import 'package:random_picker/features/pickers/presentation/widgets/option_label_sheet.dart';
+import 'package:random_picker/features/pickers/presentation/widgets/search_widgets.dart';
 
 /// Detail screen for a single picker: lists its options with add, rename,
 /// and delete actions.
@@ -20,21 +22,58 @@ class PickerDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final details = ref.watch(pickerDetailsProvider(pickerId));
-    return Scaffold(
-      appBar: AppBar(title: Text(details.value?.picker.name ?? 'Picker')),
-      body: details.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const _ErrorState(),
-        data: (pickerDetails) => pickerDetails == null
-            ? const _NotFoundState()
-            : _PickerBody(pickerId: pickerId, options: pickerDetails.options),
-      ),
-      bottomNavigationBar: _PickBar(pickerId: pickerId),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () =>
-            unawaited(showOptionLabelSheet(context, ref, pickerId: pickerId)),
-        tooltip: 'Add option',
-        child: const Icon(Icons.add),
+    final query = ref.watch(optionSearchProvider);
+    final search = ref.read(optionSearchProvider.notifier);
+    return PopScope(
+      // Back closes search first, then leaves the screen.
+      canPop: query == null,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) search.close();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: query == null
+              ? Text(details.value?.picker.name ?? 'Picker')
+              : SearchAppBarField(
+                  hint: 'Search options',
+                  onChanged: search.update,
+                ),
+          actions: [
+            if (query == null)
+              IconButton(
+                icon: const Icon(Icons.search),
+                tooltip: 'Search options',
+                onPressed: search.open,
+              )
+            else
+              IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: 'Close search',
+                onPressed: search.close,
+              ),
+          ],
+        ),
+        body: details.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) => const _ErrorState(),
+          data: (pickerDetails) => pickerDetails == null
+              ? const _NotFoundState()
+              : _PickerBody(
+                  pickerId: pickerId,
+                  options: pickerDetails.options,
+                  query: query ?? '',
+                ),
+        ),
+        bottomNavigationBar: _PickBar(pickerId: pickerId),
+        floatingActionButton: FloatingActionButton(
+          onPressed: () {
+            // A new option might not match the filter; don't hide it.
+            search.close();
+            unawaited(showOptionLabelSheet(context, ref, pickerId: pickerId));
+          },
+          tooltip: 'Add option',
+          child: const Icon(Icons.add),
+        ),
       ),
     );
   }
@@ -42,22 +81,33 @@ class PickerDetailScreen extends ConsumerWidget {
 
 /// The options list (or its empty state), with the latest pick on top.
 class _PickerBody extends ConsumerWidget {
-  const _PickerBody({required this.pickerId, required this.options});
+  const _PickerBody({
+    required this.pickerId,
+    required this.options,
+    required this.query,
+  });
 
   final int pickerId;
   final List<PickerOption> options;
+
+  /// Search text; filters only what is listed. Picking always draws from all
+  /// [options].
+  final String query;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pickedId = ref.watch(pickResultProvider(pickerId));
     final picked = options.where((option) => option.id == pickedId).firstOrNull;
+    final shown = filterOptions(options, query);
     return Column(
       children: [
         if (picked != null) _PickResult(label: picked.label),
         Expanded(
           child: options.isEmpty
               ? const _EmptyOptionsState()
-              : _OptionList(pickerId: pickerId, options: options),
+              : shown.isEmpty
+                  ? NoMatchesState(query: query)
+                  : _OptionList(pickerId: pickerId, options: shown),
         ),
       ],
     );

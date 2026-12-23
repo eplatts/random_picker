@@ -136,6 +136,74 @@ void main() {
     });
   });
 
+  group('search', () {
+    Future<void> seedAndSearch(WidgetTester tester, String text) async {
+      await tester.runAsync(() async {
+        await repository.createPicker('Dinner spots');
+        await repository.createPicker('Movies');
+      });
+      await pumpHomeScreen(tester);
+      await tester.tap(find.byTooltip('Search pickers'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+    }
+
+    testWidgets('filters pickers by name, ignoring case', (tester) async {
+      await seedAndSearch(tester, 'DINNER');
+
+      expect(find.text('Dinner spots'), findsOneWidget);
+      expect(find.text('Movies'), findsNothing);
+    });
+
+    testWidgets('shows a no-matches message, not the empty state', (
+      tester,
+    ) async {
+      await seedAndSearch(tester, 'zzz');
+
+      expect(find.text('No matches for "zzz"'), findsOneWidget);
+      expect(find.text('No pickers yet'), findsNothing);
+    });
+
+    testWidgets('system back closes search first and stays on Home', (
+      tester,
+    ) async {
+      await seedAndSearch(tester, 'dinner');
+      expect(find.text('Movies'), findsNothing);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Random Picker'), findsOneWidget);
+      expect(find.text('Dinner spots'), findsOneWidget);
+      expect(find.text('Movies'), findsOneWidget);
+    });
+
+    testWidgets('adding a picker closes search so it cannot be hidden', (
+      tester,
+    ) async {
+      await seedAndSearch(tester, 'dinner');
+
+      await tester.tap(find.byTooltip('New picker'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Random Picker'), findsOneWidget);
+      expect(find.text('Movies'), findsOneWidget);
+      expect(find.byTooltip('Search pickers'), findsOneWidget);
+    });
+
+    testWidgets('closing search restores the full list', (tester) async {
+      await seedAndSearch(tester, 'dinner');
+
+      await tester.tap(find.byTooltip('Close search'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dinner spots'), findsOneWidget);
+      expect(find.text('Movies'), findsOneWidget);
+      expect(find.text('Random Picker'), findsOneWidget);
+    });
+  });
+
   group('duplicate', () {
     testWidgets('adds a copy next to the original and confirms',
         (tester) async {

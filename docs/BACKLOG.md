@@ -76,8 +76,8 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 **What:** "Duplicate" action on Home copies a picker and its options atomically (one transaction). The copy is named "X copy", then "X copy 2", "X copy 3"... (first free name, case-insensitive; duplicating a copy doesn't stack "copy copy"; the original's name is shortened so the suffix always fits the 50-character limit). Picker names are deliberately *not* forced unique — the suffix is applied only when duplicating.
 **Per-option counts** ("Pizza ×3") were considered and folded into the V3 *Weighted choices* epic.
 
-### ⬜ PBI-10: Search
-**What:** Find pickers (Home) and options (detail) by text.
+### ✅ PBI-10: Search
+**What:** Search icon in the app bar on Home (filters pickers by name) and on the detail screen (filters options by label). Case-insensitive substring match; live as you type; a "No matches" state distinct from the empty state; back or the close button leaves search. Search only filters the *list*: Pick always draws from every option, and the query resets when a screen is left.
 
 ### ⬜ PBI-11: Favorites *(high risk)*
 **What:** Pin pickers to the top of Home. Schema v2 + migration.

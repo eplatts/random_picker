@@ -173,6 +173,101 @@ void main() {
     });
   });
 
+  group('search', () {
+    Future<void> seed(WidgetTester tester) => tester.runAsync(() async {
+          for (final label in ['Sushi', 'Tacos', 'Pizza']) {
+            await repository.addOption(pickerId, label);
+          }
+        });
+
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.tap(find.byTooltip('Search options'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+    }
+
+    testWidgets('filters the option list as you type', (tester) async {
+      await seed(tester);
+      await pumpDetailScreen(tester);
+
+      await search(tester, 'tac');
+
+      expect(find.text('Tacos'), findsOneWidget);
+      expect(find.text('Sushi'), findsNothing);
+      expect(find.text('Pizza'), findsNothing);
+    });
+
+    testWidgets('shows a no-matches message', (tester) async {
+      await seed(tester);
+      await pumpDetailScreen(tester);
+
+      await search(tester, 'zzz');
+
+      expect(find.text('No matches for "zzz"'), findsOneWidget);
+    });
+
+    testWidgets('system back closes search first and stays on the picker', (
+      tester,
+    ) async {
+      await seed(tester);
+      await pumpDetailScreen(tester);
+      await search(tester, 'tac');
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dinner spots'), findsOneWidget); // app bar title
+      expect(find.text('Sushi'), findsOneWidget);
+      expect(find.text('Tacos'), findsOneWidget);
+      expect(find.text('Pizza'), findsOneWidget);
+    });
+
+    testWidgets('adding an option closes search so it cannot be hidden', (
+      tester,
+    ) async {
+      await seed(tester);
+      await pumpDetailScreen(tester);
+      await search(tester, 'tac');
+      expect(find.text('Sushi'), findsNothing);
+
+      await tester.tap(find.byTooltip('Add option'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sushi'), findsOneWidget);
+      expect(find.text('Pizza'), findsOneWidget);
+      expect(find.byTooltip('Search options'), findsOneWidget);
+    });
+
+    testWidgets('closing search restores the full list', (tester) async {
+      await seed(tester);
+      await pumpDetailScreen(tester);
+      await search(tester, 'tac');
+
+      await tester.tap(find.byTooltip('Close search'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sushi'), findsOneWidget);
+      expect(find.text('Tacos'), findsOneWidget);
+      expect(find.text('Pizza'), findsOneWidget);
+    });
+
+    testWidgets('picking still draws from every option, not just matches', (
+      tester,
+    ) async {
+      await seed(tester);
+      await pumpDetailScreen(tester);
+      await search(tester, 'tac');
+      random.index = 2; // Pizza, which the filter hides.
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Pick'));
+      await tester.pump();
+
+      expect(find.text('Result'), findsOneWidget);
+      expect(find.text('Pizza'), findsOneWidget);
+    });
+  });
+
   group('pick', () {
     Future<void> seedOptions(WidgetTester tester, List<String> labels) =>
         tester.runAsync(() async {

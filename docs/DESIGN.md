@@ -42,8 +42,10 @@ No custom sizes outside the scale — respecting the scale is what keeps dynamic
 
 ```
 Home (picker list)
+ ├── search icon → filter pickers by name (back / close leaves search)
  ├── FAB → "New picker" bottom sheet (name input)
  ├── tap picker → Picker Detail
+ │    ├── search icon → filter options by label (Pick still uses all options)
  │    ├── options list (add / edit / delete via bottom sheets)
  │    └── Pick button (bottom-anchored) → result display
  └── long-press / overflow → rename, duplicate, delete (with confirmation)

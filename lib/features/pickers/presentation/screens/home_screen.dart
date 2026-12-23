@@ -7,8 +7,10 @@ import 'package:random_picker/app/router.dart';
 import 'package:random_picker/core/utils/guarded_action.dart';
 import 'package:random_picker/features/pickers/domain/picker_summary.dart';
 import 'package:random_picker/features/pickers/presentation/view_models/home_view_model.dart';
+import 'package:random_picker/features/pickers/presentation/view_models/search_view_model.dart';
 import 'package:random_picker/features/pickers/presentation/widgets/delete_picker_dialog.dart';
 import 'package:random_picker/features/pickers/presentation/widgets/picker_name_sheet.dart';
+import 'package:random_picker/features/pickers/presentation/widgets/search_widgets.dart';
 import 'package:random_picker/features/settings/presentation/widgets/theme_mode_button.dart';
 
 /// Landing screen listing the user's saved pickers.
@@ -18,22 +20,59 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pickers = ref.watch(pickerSummariesProvider);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Random Picker'),
-        actions: const [ThemeModeButton()],
-      ),
-      body: pickers.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const _ErrorState(),
-        data: (summaries) => summaries.isEmpty
-            ? const _EmptyState()
-            : _PickerList(summaries: summaries),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => unawaited(showPickerNameSheet(context, ref)),
-        tooltip: 'New picker',
-        child: const Icon(Icons.add),
+    final query = ref.watch(homeSearchProvider);
+    final search = ref.read(homeSearchProvider.notifier);
+    return PopScope(
+      // Back closes search first, then leaves the screen.
+      canPop: query == null,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) search.close();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: query == null
+              ? const Text('Random Picker')
+              : SearchAppBarField(
+                  hint: 'Search pickers',
+                  onChanged: search.update,
+                ),
+          actions: query == null
+              ? [
+                  IconButton(
+                    icon: const Icon(Icons.search),
+                    tooltip: 'Search pickers',
+                    onPressed: search.open,
+                  ),
+                  const ThemeModeButton(),
+                ]
+              : [
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: 'Close search',
+                    onPressed: search.close,
+                  ),
+                ],
+        ),
+        body: pickers.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) => const _ErrorState(),
+          data: (summaries) {
+            if (summaries.isEmpty) return const _EmptyState();
+            final shown = filterPickerSummaries(summaries, query ?? '');
+            return shown.isEmpty
+                ? NoMatchesState(query: query ?? '')
+                : _PickerList(summaries: shown);
+          },
+        ),
+        floatingActionButton: FloatingActionButton(
+          onPressed: () {
+            // A new picker might not match the filter; don't hide it.
+            search.close();
+            unawaited(showPickerNameSheet(context, ref));
+          },
+          tooltip: 'New picker',
+          child: const Icon(Icons.add),
+        ),
       ),
     );
   }
@@ -60,9 +99,13 @@ class _PickerList extends ConsumerWidget {
           ),
           title: Text(summary.picker.name),
           subtitle: Text(_optionCountLabel(summary.optionCount)),
-          onTap: () => context.push(
-            AppRoutes.pickerDetailPath(summary.picker.id),
-          ),
+          onTap: () {
+            // Leaving Home resets search, so coming back shows the full list.
+            ref.read(homeSearchProvider.notifier).close();
+            unawaited(
+              context.push<void>(AppRoutes.pickerDetailPath(summary.picker.id)),
+            );
+          },
           trailing: PopupMenuButton<_PickerAction>(
             tooltip: 'Actions for ${summary.picker.name}',
             onSelected: (action) =>
