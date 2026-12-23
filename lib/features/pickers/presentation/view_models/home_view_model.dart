@@ -34,6 +34,9 @@ class HomeViewModel {
 
   Future<void> deletePicker(int pickerId) =>
       _repository.deletePicker(pickerId);
+
+  Future<void> duplicatePicker(int pickerId) =>
+      _repository.duplicatePicker(pickerId);
 }
 
 final Provider<HomeViewModel> homeViewModelProvider = Provider<HomeViewModel>(

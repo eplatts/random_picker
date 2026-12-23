@@ -46,7 +46,7 @@ Home (picker list)
  ├── tap picker → Picker Detail
  │    ├── options list (add / edit / delete via bottom sheets)
  │    └── Pick button (bottom-anchored) → result display
- └── long-press / overflow → rename, delete (with confirmation)
+ └── long-press / overflow → rename, duplicate, delete (with confirmation)
 ```
 
 - Routing via `go_router` with path-based routes (`/`, `/picker/:id`) — deep-link ready.

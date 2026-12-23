@@ -1,5 +1,7 @@
-/// Maximum length of a picker name or option label.
-const int kLabelMaxLength = 50;
+import 'package:random_picker/features/pickers/domain/label_limits.dart';
+
+export 'package:random_picker/features/pickers/domain/label_limits.dart'
+    show kLabelMaxLength;
 
 /// Validates a short text label, returning an error message or `null` if
 /// valid.

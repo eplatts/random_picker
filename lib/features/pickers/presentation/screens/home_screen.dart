@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:random_picker/app/router.dart';
+import 'package:random_picker/core/utils/guarded_action.dart';
 import 'package:random_picker/features/pickers/domain/picker_summary.dart';
 import 'package:random_picker/features/pickers/presentation/view_models/home_view_model.dart';
 import 'package:random_picker/features/pickers/presentation/widgets/delete_picker_dialog.dart';
@@ -72,6 +73,10 @@ class _PickerList extends ConsumerWidget {
                 child: Text('Rename'),
               ),
               PopupMenuItem(
+                value: _PickerAction.duplicate,
+                child: Text('Duplicate'),
+              ),
+              PopupMenuItem(
                 value: _PickerAction.delete,
                 child: Text('Delete'),
               ),
@@ -98,6 +103,8 @@ class _PickerList extends ConsumerWidget {
             initialName: summary.picker.name,
           ),
         );
+      case _PickerAction.duplicate:
+        unawaited(_duplicate(context, ref, summary));
       case _PickerAction.delete:
         unawaited(
           confirmDeletePicker(
@@ -110,11 +117,29 @@ class _PickerList extends ConsumerWidget {
     }
   }
 
+  Future<void> _duplicate(
+    BuildContext context,
+    WidgetRef ref,
+    PickerSummary summary,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final succeeded = await runGuarded(
+      messenger,
+      () => ref.read(homeViewModelProvider).duplicatePicker(summary.picker.id),
+      failureMessage: 'Could not duplicate the picker. Please try again.',
+    );
+    if (succeeded) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Duplicated "${summary.picker.name}"')),
+      );
+    }
+  }
+
   String _optionCountLabel(int count) =>
       count == 1 ? '1 option' : '$count options';
 }
 
-enum _PickerAction { rename, delete }
+enum _PickerAction { rename, duplicate, delete }
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();

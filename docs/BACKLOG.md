@@ -64,7 +64,7 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 
 ## Version 2
 
-### 🔨 PBI-8: Dark-mode toggle
+### ✅ PBI-8: Dark-mode toggle
 **What:** Choice of System / Light / Dark for the app theme, persisted across launches.
 **Why:** Lets users override the system setting.
 **Acceptance criteria:**
@@ -72,8 +72,9 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 - Defaults to System; both themes still pass the contrast guidelines
 - ViewModel unit-tested, control covered by a widget test
 
-### ⬜ PBI-9: Duplicate picker
-**What:** "Duplicate" action copies a picker and its options atomically.
+### ✅ PBI-9: Duplicate picker
+**What:** "Duplicate" action on Home copies a picker and its options atomically (one transaction). The copy is named "X copy", then "X copy 2", "X copy 3"... (first free name, case-insensitive; duplicating a copy doesn't stack "copy copy"; the original's name is shortened so the suffix always fits the 50-character limit). Picker names are deliberately *not* forced unique — the suffix is applied only when duplicating.
+**Per-option counts** ("Pizza ×3") were considered and folded into the V3 *Weighted choices* epic.
 
 ### ⬜ PBI-10: Search
 **What:** Find pickers (Home) and options (detail) by text.
@@ -92,7 +93,7 @@ Status: ⬜ not started · 🔨 in progress · ✅ done
 
 ## Version 3 — epics
 
-- **Weighted choices** — per-option weights biasing selection
+- **Weighted choices** — per-option weights or counts ("Pizza ×3") biasing selection; needs a schema migration
 - **No-repeat mode** — exclude recent results until the pool resets
 - **Statistics** — per-picker distribution of past selections
 - **Import/export** — JSON share/backup of pickers

@@ -111,6 +111,18 @@ void main() {
       );
     });
 
+    test('duplicatePicker copies the picker via the repository', () async {
+      final repository = container.read(pickerRepositoryProvider);
+      final id = await repository.createPicker('Dinner');
+      await repository.addOption(id, 'Sushi');
+
+      await container.read(homeViewModelProvider).duplicatePicker(id);
+
+      final summaries = await repository.watchPickers().first;
+      expect(summaries.map((s) => s.picker.name), ['Dinner', 'Dinner copy']);
+      expect(summaries.map((s) => s.optionCount), [1, 1]);
+    });
+
     test('validateName rejects an empty name', () {
       final viewModel = container.read(homeViewModelProvider);
       expect(viewModel.validateName(''), isNotNull);

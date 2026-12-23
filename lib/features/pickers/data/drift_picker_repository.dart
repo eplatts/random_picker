@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:random_picker/core/database/app_database.dart';
+import 'package:random_picker/features/pickers/domain/copy_name.dart';
 import 'package:random_picker/features/pickers/domain/picker.dart';
 import 'package:random_picker/features/pickers/domain/picker_details.dart';
 import 'package:random_picker/features/pickers/domain/picker_option.dart';
@@ -76,6 +77,29 @@ class DriftPickerRepository implements PickerRepository {
   @override
   Future<void> deletePicker(int pickerId) =>
       (_db.delete(_db.pickers)..where((p) => p.id.equals(pickerId))).go();
+
+  @override
+  Future<int> duplicatePicker(int pickerId) => _db.transaction(() async {
+        final source = await (_db.select(_db.pickers)
+              ..where((p) => p.id.equals(pickerId)))
+            .getSingleOrNull();
+        if (source == null) {
+          throw StateError('Picker $pickerId does not exist');
+        }
+        final existingNames =
+            (await _db.select(_db.pickers).get()).map((p) => p.name);
+        final copyId = await createPicker(
+          nextCopyName(source.name, existingNames),
+        );
+        final options = await (_db.select(_db.pickerOptions)
+              ..where((o) => o.pickerId.equals(pickerId))
+              ..orderBy([(o) => OrderingTerm.asc(o.id)]))
+            .get();
+        for (final option in options) {
+          await addOption(copyId, option.label);
+        }
+        return copyId;
+      });
 
   @override
   Future<int> addOption(int pickerId, String label) =>

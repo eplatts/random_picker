@@ -136,6 +136,30 @@ void main() {
     });
   });
 
+  group('duplicate', () {
+    testWidgets('adds a copy next to the original and confirms',
+        (tester) async {
+      await tester.runAsync(() async {
+        final id = await repository.createPicker('Dinner');
+        await repository.addOption(id, 'Sushi');
+      });
+      await pumpHomeScreen(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Duplicate'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dinner'), findsOneWidget);
+      expect(find.text('Dinner copy'), findsOneWidget);
+      expect(find.text('1 option'), findsNWidgets(2));
+      expect(find.text('Duplicated "Dinner"'), findsOneWidget);
+    });
+  });
+
   group('delete', () {
     testWidgets('removes the picker after confirmation', (tester) async {
       await tester.runAsync(() => repository.createPicker('Temporary'));

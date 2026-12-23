@@ -38,6 +38,10 @@ class FailingPickerRepository implements PickerRepository {
       _write(() => _inner.deletePicker(pickerId));
 
   @override
+  Future<int> duplicatePicker(int pickerId) =>
+      _write(() => _inner.duplicatePicker(pickerId));
+
+  @override
   Future<int> addOption(int pickerId, String label) =>
       _write(() => _inner.addOption(pickerId, label));
 

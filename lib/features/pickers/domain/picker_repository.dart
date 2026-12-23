@@ -21,6 +21,14 @@ abstract interface class PickerRepository {
   /// Deletes the picker and all of its options.
   Future<void> deletePicker(int pickerId);
 
+  /// Copies a picker and its options, in one atomic step, and returns the
+  /// new picker's id.
+  ///
+  /// The copy is named by `nextCopyName` ("X copy", "X copy 2", ...) so it is
+  /// distinguishable from the original. Throws if [pickerId] does not exist;
+  /// nothing is written then.
+  Future<int> duplicatePicker(int pickerId);
+
   /// Adds an option to a picker and returns the option id.
   Future<int> addOption(int pickerId, String label);
 

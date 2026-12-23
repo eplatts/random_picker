@@ -123,6 +123,28 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
+  testWidgets('a failed picker duplicate shows a snackbar and adds no copy',
+      (tester) async {
+    await tester.runAsync(() => repository.createPicker('Movies'));
+    await pump(tester, const HomeScreen());
+    repository.failWrites = true;
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Duplicate'));
+    await settleWrites(tester);
+    await tester.pump();
+
+    expect(
+      find.text('Could not duplicate the picker. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Movies copy'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
   testWidgets('a failed option delete shows a snackbar and keeps the option', (
     tester,
   ) async {

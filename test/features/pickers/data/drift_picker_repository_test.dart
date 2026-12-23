@@ -75,6 +75,96 @@ void main() {
     });
   });
 
+  group('duplicatePicker', () {
+    test('copies the picker with its options in order', () async {
+      final id = await repository.createPicker('Dinner');
+      await repository.addOption(id, 'Sushi');
+      await repository.addOption(id, 'Tacos');
+      await repository.addOption(id, 'Pizza');
+
+      final copyId = await repository.duplicatePicker(id);
+
+      expect(copyId, isNot(id));
+      final copy = await repository.watchPicker(copyId).first;
+      expect(copy!.picker.name, 'Dinner copy');
+      expect(
+        copy.options.map((o) => o.label),
+        ['Sushi', 'Tacos', 'Pizza'],
+      );
+      expect(copy.options.every((o) => o.pickerId == copyId), isTrue);
+    });
+
+    test('leaves the original untouched and independent', () async {
+      final id = await repository.createPicker('Dinner');
+      await repository.addOption(id, 'Sushi');
+
+      final copyId = await repository.duplicatePicker(id);
+      await repository.addOption(copyId, 'Tacos');
+
+      final original = await repository.watchPicker(id).first;
+      expect(original!.picker.name, 'Dinner');
+      expect(original.options.map((o) => o.label), ['Sushi']);
+    });
+
+    test('numbers repeated copies', () async {
+      final id = await repository.createPicker('Dinner');
+
+      final first = await repository.duplicatePicker(id);
+      final second = await repository.duplicatePicker(id);
+
+      expect(
+        (await repository.watchPicker(first).first)!.picker.name,
+        'Dinner copy',
+      );
+      expect(
+        (await repository.watchPicker(second).first)!.picker.name,
+        'Dinner copy 2',
+      );
+    });
+
+    test('an empty picker duplicates to an empty picker', () async {
+      final id = await repository.createPicker('Empty');
+
+      final copyId = await repository.duplicatePicker(id);
+
+      expect((await repository.watchPicker(copyId).first)!.options, isEmpty);
+    });
+
+    test('a failure partway through rolls the whole copy back', () async {
+      final id = await repository.createPicker('Dinner');
+      await repository.addOption(id, 'Sushi');
+      await repository.addOption(id, 'Tacos');
+      // Fail when the second option is copied, i.e. after the copy picker
+      // and its first option have already been written.
+      await db.customStatement('''
+        CREATE TRIGGER fail_copy BEFORE INSERT ON picker_options
+        WHEN NEW.label = 'Tacos' AND NEW.picker_id <> $id
+        BEGIN SELECT RAISE(ABORT, 'simulated failure'); END
+      ''');
+
+      await expectLater(
+        repository.duplicatePicker(id),
+        throwsA(isA<Object>()),
+      );
+
+      final summaries = await repository.watchPickers().first;
+      expect(summaries, hasLength(1));
+      expect(summaries.single.picker.name, 'Dinner');
+      expect(summaries.single.optionCount, 2);
+    });
+
+    test('an unknown id throws and writes nothing', () async {
+      await repository.createPicker('Dinner');
+
+      await expectLater(
+        repository.duplicatePicker(999),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(await repository.watchPickers().first, hasLength(1));
+    });
+  });
+
   group('options', () {
     test('addOption appears in the picker details in insertion order',
         () async {
